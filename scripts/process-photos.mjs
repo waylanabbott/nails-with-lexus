@@ -48,6 +48,8 @@ async function processOne(file, crop) {
   const cropped = sharp(data).extract(box).resize({ width });
   const isMono = file.startsWith('about-');
   const graded = isMono ? cropped.linear(1.03, -2) : grade(cropped);
+  // Privacy: sharp drops EXIF (GPS, camera, dates), XMP and IPTC unless told to keep them.
+  // Never add .withMetadata()/.keepExif() here; Lexus works from home. check-photo-metadata.mjs enforces it.
   const out = await graded.jpeg({ quality: 88, mozjpeg: true }).toBuffer({ resolveWithObject: true });
   fs.writeFileSync(path.join(OUT, file), out.data);
   const tiny = await sharp(out.data).resize(12).webp({ quality: 40 }).toBuffer();

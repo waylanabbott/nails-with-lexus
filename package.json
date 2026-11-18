@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "photos": "node scripts/process-photos.mjs"
+    "photos": "node scripts/process-photos.mjs && node scripts/check-photo-metadata.mjs",
+    "prebuild": "node scripts/check-photo-metadata.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
