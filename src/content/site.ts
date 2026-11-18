@@ -16,8 +16,8 @@ export type Service = {
 export const SERVICES: Service[] = [
   { name: "Builder Gel, long nails", price: "$45", note: "Strength and shape on your natural nails", bookAs: "Builder Gel (long)" },
   { name: "Builder Gel, short nails", price: "$40", note: "Same strength, shorter length", bookAs: "Builder Gel (short)" },
-  // Gel-X runs a little more than Builder Gel for the extra tips and time. Change it here anytime.
-  { name: "Gel-X", price: "$50", note: "Soft gel extensions for instant length", bookAs: "a Gel-X set" },
+  // Price not set yet. When Lexus confirms one, put it here (e.g. "$50") and it shows everywhere.
+  { name: "Gel-X", price: "DM for pricing", note: "Soft gel extensions for instant length", bookAs: "a Gel-X set" },
   { name: "Gel polish manicure", price: "$30", note: "Glossy color on your natural nails", bookAs: "a gel polish manicure" },
 ];
 

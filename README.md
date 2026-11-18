@@ -53,7 +53,7 @@ These are deliberately left off the site until she answers them:
 - [ ] **Cancellation / late policy:** notice needed, fees, grace period for running late?
 - [ ] **Payment methods:** cash, Venmo, card?
 - [ ] **How long sets last:** what she tells clients for Builder Gel vs Gel-X vs gel polish
-- [ ] **Gel-X price:** set at $50 for now (a little over Builder Gel for the extra tips and time). Confirm.
+- [ ] **Gel-X price:** shows "DM for pricing" until set. Add it in `src/content/site.ts`; it then also joins the JSON-LD offers (update `priceRange` in `page.tsx` if it's above $45).
 - [ ] **Fills and removal:** does she offer fills or soak-off removal, and at what price?
 - [ ] **Gallery tags:** confirm which sets are chrome or cat eye (01, 03, 05 are tagged that way now).
 - [ ] **Reviews:** collect real client reviews (with permission) to fill the empty review slots.
