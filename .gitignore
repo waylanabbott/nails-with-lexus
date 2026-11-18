@@ -45,3 +45,6 @@ next-env.d.ts
 
 # photo originals: kept on the laptop only, never committed
 /photos
+
+# Instagram exports and their HyperFrames working files
+/exports
