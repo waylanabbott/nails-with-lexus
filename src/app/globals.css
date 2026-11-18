@@ -195,7 +195,6 @@ img { max-width: 100%; }
     @keyframes light { to { opacity: 1; } }
   }
 }
-.statement__sign { margin-top: 1.5rem; display: flex; align-items: center; gap: 0.6rem; font-weight: 700; color: var(--ink-muted); }
 
 /* ---------- Gallery ---------- */
 .gallery { background: var(--blush); padding-top: 0; }
@@ -240,6 +239,7 @@ img { max-width: 100%; }
 .menu .note { grid-column: 1 / -1; margin-top: -0.6rem; font-size: 0.95rem; color: color-mix(in oklab, var(--white) 82%, var(--cherry)); }
 .menu .leader { height: 2px; align-self: center; background-image: radial-gradient(circle, currentColor 1.2px, transparent 1.6px); background-size: 9px 2px; background-repeat: repeat-x; opacity: 0.55; transform-origin: left; }
 .menu .price { font-family: var(--font-cherry); font-size: clamp(1.6rem, 3.6vw, 2.6rem); font-variant-numeric: tabular-nums; }
+.menu .price--ask { font-family: var(--font-figtree); font-weight: 800; font-size: clamp(0.95rem, 1.6vw, 1.1rem); white-space: nowrap; }
 .menu--small .name, .menu--small .price { font-size: clamp(1.2rem, 2.4vw, 1.6rem); }
 .services__cols { display: grid; gap: clamp(2.5rem, 6vw, 5rem); margin-top: clamp(2rem, 5vw, 3.5rem); }
 @media (min-width: 960px) { .services__cols { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); } }

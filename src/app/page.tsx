@@ -21,6 +21,7 @@ import Motion from "@/components/Motion";
 import Toast from "@/components/Toast";
 import { Bow, Heart, HeartOutline, Horse, Instagram, Mountain, Plus, Ranch, Sparkle, Wave, Whisk } from "@/components/icons";
 import { aboutPhoto, comparePairs, galleryPhotos } from "@/content/photos";
+import { SITE_URL } from "@/content/url";
 import { ADD_ONS, INSTAGRAM_HANDLE, INSTAGRAM_URL, SERVICE_AREA, SERVICES } from "@/content/site";
 
 const HOME = "Provo";
@@ -28,7 +29,7 @@ const HOME = "Provo";
 const FAQ = [
   {
     q: "What's the difference between Builder Gel and Gel-X?",
-    a: "Builder Gel is a strong gel built right over your natural nails to add strength and shape. Gel-X uses soft gel tips to add length right away. Not sure which one you want? Send Lexus a photo of your nails and she'll help you pick.",
+    a: "Builder Gel is a strong gel built right over your natural nails to add strength and shape. Gel-X uses soft gel tips to add length right away.",
   },
   {
     q: "Where is the salon?",
@@ -36,19 +37,15 @@ const FAQ = [
   },
   {
     q: "Do you take clients outside of Provo?",
-    a: "Yes! Clients come from all over, Draper down to Mapleton. If you're somewhere in between, you're close.",
+    a: "Yes. She takes clients from Draper to Mapleton.",
   },
   {
     q: "How do I book?",
     a: `DM @${INSTAGRAM_HANDLE} on Instagram with the set you want and the days that work for you. The "Book this" buttons on the price list copy a message for you, so you can just paste it in.`,
   },
   {
-    q: "Can I bring inspo pics?",
-    a: "Yes, please. Send them in your DM so Lexus can plan your set before you sit down.",
-  },
-  {
     q: "How much is nail art?",
-    a: "Art is $1–5 per nail, depending on the detail. French tips and chrome or cat eye are $10 add-ons on any set.",
+    a: "Art is $1–5 per nail. French tips and chrome or cat eye are $10 add-ons on any set.",
   },
 ];
 
@@ -63,7 +60,7 @@ const LOVES = [
 const STEPS = [
   { title: "Pick your set", body: "Screenshot a favorite from the gallery or bring your own inspo." },
   { title: `DM @${INSTAGRAM_HANDLE}`, body: "Tell Lexus the service you want and the days that work for you." },
-  { title: "Get your time and address", body: "She'll confirm your spot and send the address. See you in the chair!" },
+  { title: "Get your time and address", body: "Your appointment time and the address come by DM once you're booked." },
 ];
 
 const FLOATERS = [
@@ -92,13 +89,15 @@ const jsonLd = {
   "@type": "NailSalon",
   name: "Nails with Lexus",
   description: "At-home nail salon in Provo, Utah specializing in Builder Gel and Gel-X.",
-  image: "/photos/02-cherry-red.jpg",
+  url: SITE_URL,
+  image: `${SITE_URL}/photos/02-cherry-red.jpg`,
   address: { "@type": "PostalAddress", addressLocality: "Provo", addressRegion: "UT", addressCountry: "US" },
   areaServed: SERVICE_AREA.map((city) => ({ "@type": "City", name: `${city}, UT` })),
-  priceRange: "$30–$50",
+  priceRange: "$30–$45",
   sameAs: [INSTAGRAM_URL],
   employee: { "@type": "Person", name: "Lexus Abbott", jobTitle: "Licensed nail technician" },
-  makesOffer: SERVICES.map((s) => ({
+  // Only services with a set price; Gel-X is "DM for pricing" for now.
+  makesOffer: SERVICES.filter((s) => s.price.startsWith("$")).map((s) => ({
     "@type": "Offer",
     price: s.price.replace("$", ""),
     priceCurrency: "USD",
@@ -153,7 +152,7 @@ export default function Home() {
 
             <div className="hero__copy">
               <p className="follow" style={{ "--i": 0 } as React.CSSProperties}>
-                Builder Gel and Gel-X from a cozy at-home nail salon in Provo. Neutral, but never boring.
+                Builder Gel and Gel-X from an at-home nail salon in Provo. Neutral, but never boring.
               </p>
               <div className="hero__ctas follow" style={{ "--i": 1 } as React.CSSProperties}>
                 <BookLink magnetic>
@@ -185,7 +184,7 @@ export default function Home() {
         </div>
 
         {/* ---------- Statement ---------- */}
-        <section className="section statement" aria-label="A note from Lexus">
+        <section className="section statement" aria-label="From her captions">
           <Heart className="statement__heart" />
           <div className="wrap">
             <p className="statement__text display">
@@ -193,12 +192,11 @@ export default function Home() {
                 <span key={i}><span className="w">{w}</span> </span>
               ))}
               <em>
-                {"And a little cherry moment never hurt anyone.".split(" ").map((w, i) => (
+                {"A little cherry moment.".split(" ").map((w, i) => (
                   <span key={i}><span className="w">{w}</span> </span>
                 ))}
               </em>
             </p>
-            <p className="statement__sign"><Heart className="w-4 text-[var(--cherry)]" /> xo, Lexus</p>
           </div>
         </section>
 
@@ -226,7 +224,7 @@ export default function Home() {
                   <li key={s.name} style={{ "--i": i } as React.CSSProperties}>
                     <span className="name">{s.name}</span>
                     <span className="leader" aria-hidden />
-                    <span className="price">{s.price}</span>
+                    <span className={s.price.startsWith("$") ? "price" : "price price--ask"}>{s.price}</span>
                     <span className="note">{s.note}</span>
                     <BookLink
                       className="btn btn--white menu__book"
@@ -300,15 +298,14 @@ export default function Home() {
               <span className="about__sticker">Just married!</span>
             </div>
             <div className="about__text" data-arrive="rise">
-              <h2 id="about-title" className="section-title display text-[var(--cherry)] m-0">Hi, I&apos;m Lexus</h2>
+              <h2 id="about-title" className="section-title display text-[var(--cherry)] m-0">Meet Lexus</h2>
               <p className="lede">
-                I&apos;m a licensed nail tech with a little at-home salon in Provo. I grew up in Arizona, moved to
-                Utah, and got married this year.
+                Lexus is a licensed nail tech running an at-home nail salon in Provo, specializing in Builder Gel and
+                Gel-X.
               </p>
               <p>
-                When I&apos;m not doing nails you&apos;ll find me outside: with the horses, soaking up ranch life, or out
-                on the lake. I love cooking and baking too, so expect some recipe talk while you&apos;re in my chair.
-                Come as you are, bring your inspo, and leave with a set you can&apos;t stop looking at.
+                She&apos;s from Arizona, now lives in Provo, and got married this year. Outside the salon she loves the
+                outdoors, horses, ranch life, the lake, cooking and baking.
               </p>
               <ul className="loves" aria-label="Things Lexus loves">
                 {LOVES.map(({ icon: Icon, label }) => (
@@ -325,8 +322,7 @@ export default function Home() {
             <div>
               <h2 id="area-title" className="section-title display m-0">Draper to Mapleton</h2>
               <p className="lede">
-                The chair is in Provo, and clients drive in from all along I-15. If your town is on the line,
-                you&apos;re close.
+                Lexus takes clients from Draper to Mapleton. The salon is in Provo.
               </p>
               <p className="area__note">
                 The salon is in Lexus&apos;s home in Provo. You&apos;ll get the address once your appointment is booked.
@@ -349,7 +345,7 @@ export default function Home() {
           <div className="wrap">
             <h2 id="reviews-title" className="section-title display text-[var(--cherry)] m-0">Kind words</h2>
             <p className="lede">
-              Reviews are coming soon. Been in Lexus&apos;s chair? She&apos;d love to hear how your set is holding up.
+              Reviews are coming soon.
             </p>
             <ul className="slots" data-arrive="slots">
               {[0, 1, 2].map((i) => (
@@ -369,7 +365,7 @@ export default function Home() {
           <div className="wrap faq__grid">
             <div>
               <h2 id="faq-title" className="section-title display text-[var(--cherry)] m-0">Good questions</h2>
-              <p className="lede">Still wondering? DM Lexus, she&apos;s happy to help.</p>
+              <p className="lede">Still wondering? DM @{INSTAGRAM_HANDLE} on Instagram.</p>
             </div>
             <div>
               {FAQ.map((item) => (
