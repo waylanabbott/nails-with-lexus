@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Cherry_Bomb_One, Figtree } from "next/font/google";
+import { SITE_URL } from "@/content/url";
 import "./globals.css";
 
 const cherry = Cherry_Bomb_One({ variable: "--font-cherry", subsets: ["latin"], weight: "400" });
@@ -9,15 +10,8 @@ const title = "Nails with Lexus | Builder Gel & Gel-X in Provo, Utah";
 const description =
   "At-home nail salon in Provo, Utah. Builder Gel, Gel-X, chrome, french and nail art by Lexus. Serving Draper to Mapleton. Book on Instagram @nails.with.lexus.";
 
-// No custom domain yet: use the Vercel URL so share previews resolve. Swap in the real domain later.
-const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
-  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-  : process.env.VERCEL_URL
-    ? `https://${process.env.VERCEL_URL}`
-    : "http://localhost:3000";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(SITE_URL),
   title,
   description,
   openGraph: {
