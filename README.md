@@ -17,6 +17,8 @@ npm run build
 | Prices, services, add-ons, service area, Instagram links | `src/content/site.ts` |
 | Photo captions, alt text, gallery tags, crops, hero pair | `src/content/photos.json` |
 | Page sections and copy | `src/app/page.tsx` |
+| City pages (Provo, Orem, Lehi, American Fork, Springville) | `src/content/cities.ts` |
+| Structured data (NailSalon, FAQPage, BreadcrumbList) | `src/lib/schema.ts` |
 | Colors, type, motion | `src/app/globals.css` |
 
 ## Photos
@@ -42,6 +44,27 @@ Originals go in `./photos`. The **filename is the only link** between code and i
 Every Book button opens `https://ig.me/m/nails.with.lexus` (the DM thread). The "Book this" buttons on the
 price list first copy a message like *"Hi Lexus! I'd love to book Builder Gel (long) ✨"* and show a toast.
 The Instagram profile link is the fallback.
+
+## Search and analytics
+
+- Pages: `/` plus `/nails/{provo,orem,lehi,american-fork,springville}`. Each city page says the salon is in Provo
+  and serves that city. Keep it that way: only real facts, no hours, policies, drive times or reviews until they exist.
+- `sitemap.xml`, `robots.txt` and `llms.txt` are generated from the same config, so prices stay in sync.
+- `SITE_URL` (`src/content/url.ts`) drives canonicals, OG images and JSON-LD. Change it when a custom domain is added.
+- Vercel Web Analytics (free Hobby tier, 50k events/month) counts page views. Book-button click tracking needs
+  custom events, which are Pro-only, so it's not set up.
+
+## Off-site checklist (needs your accounts)
+
+- [ ] **Google Business Profile:** create it as a *service-area business*. Category "Nail salon". Hide the address.
+      Add the service areas (Provo, Orem, Lehi, American Fork, Springville and the rest of Draper to Mapleton),
+      the services and prices from `src/content/site.ts`, real photos, the site URL, and the Instagram link.
+- [ ] **Google Search Console:** add the site, verify it (the Vercel domain works via the HTML-tag method, or
+      DNS once there's a custom domain), and submit `/sitemap.xml`. Optionally do the same in Bing Webmaster Tools.
+- [ ] **Instagram bio link:** point it at the site (add `?utm_source=instagram&utm_medium=bio` to see it in analytics).
+- [ ] **Google reviews:** once the profile is live, copy its "Ask for reviews" link and send it to happy clients
+      after appointments. Reply to every review. Then add real reviews to the site's review slots.
+- [ ] **Web Analytics:** make sure it's switched on in the Vercel project (Analytics tab).
 
 ## TODO: questions for Lexus
 
