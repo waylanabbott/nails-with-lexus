@@ -1,0 +1,33 @@
+{
+  "_readme": "Hand-edited. Keyed by filename in ./photos. crop = [centerX, centerY, width] as fractions of the original; height follows the 4:5 frame. Swap a photo by replacing the file with the same name, then run `npm run photos`. If the new shot is framed differently, adjust or delete its crop (no crop = centered, widest 4:5).",
+  "frame": [4, 5],
+  "heroLooks": {
+    "before": "11-neutral-brown.jpg",
+    "after": "05-short-black-sparkle.jpg",
+    "beforeLabel": "Neutral, but never boring",
+    "afterLabel": "A little sparkle"
+  },
+  "exclude": ["15-fourth-of-july.jpg"],
+  "photos": {
+    "01-byu-blue-chrome.jpg": { "tags": ["chrome"], "caption": "Blue chrome, game day ready", "alt": "Almond nails in metallic blue chrome with silver starburst accents", "crop": [0.66, 0.5, 0.63] },
+    "02-cherry-red.jpg": { "feature": true, "tags": ["solids"], "caption": "A little cherry moment", "alt": "Long almond nails in glossy cherry red", "crop": [0.45, 0.68, 0.8] },
+    "03-red-with-art.jpg": { "tags": ["art", "chrome"], "caption": "Red is always a good idea", "alt": "Mixed set with red, silver chrome, zebra stripes and black stars on white", "crop": [0.64, 0.55, 0.62] },
+    "04-simple-neutral-dots.jpg": { "tags": ["art"], "caption": "Sheer with tiny dots", "alt": "Short sheer neutral nails with small black polka dots", "crop": [0.55, 0.62, 0.65] },
+    "05-short-black-sparkle.jpg": { "tags": ["chrome", "art"], "caption": "Short, black, sparkly", "alt": "Short black nails with silver and green shimmer patterns", "crop": [0.72, 0.5, 0.575] },
+    "06-pink-purple.jpg": { "tags": ["solids"], "caption": "Berry jelly", "alt": "Short rounded nails in sheer berry purple", "crop": [0.5, 0.64, 0.75] },
+    "07-halloween-black-stars.jpg": { "feature": true, "tags": ["seasonal", "art"], "caption": "Spooky, but cute", "alt": "Halloween set with glossy black nails and black stars on white", "crop": [0.5, 0.5, 0.66] },
+    "08-brown-almond.jpg": { "tags": ["solids"], "caption": "Cocoa almond", "alt": "Long almond nails in glossy translucent brown", "crop": [0.5, 0.6, 0.65] },
+    "09-baseball-art.jpg": { "tags": ["art"], "caption": "Take me out to the ballgame", "alt": "Hand-painted baseball team logos on almond nails", "crop": [0.5, 0.64, 0.85] },
+    "10-fall-multicolor-art.jpg": { "feature": true, "tags": ["seasonal", "art"], "caption": "Fall, but make it plaid", "alt": "Fall set mixing plaid, teal, mustard dots and french tips", "crop": [0.5, 0.45, 0.95] },
+    "11-neutral-brown.jpg": { "tags": ["solids"], "caption": "Neutral, but never boring", "alt": "Short glossy espresso brown nails", "crop": [0.7, 0.5, 0.63] },
+    "12-olive-zebra.jpg": { "tags": ["art"], "caption": "Olive with a wild side", "alt": "Olive green nails with black and white zebra accent nails", "crop": [0.5, 0.6, 0.9] },
+    "13-pink-iphone-inspo.jpg": { "tags": ["solids"], "caption": "Hot pink, no notes", "alt": "Almond nails in bright magenta pink", "crop": [0.5, 0.5, 1] },
+    "14-blue-black-art.jpg": { "feature": true, "tags": ["art"], "caption": "Every nail a little different", "alt": "Short mix-and-match art set with sky blue, black tortoise and dots", "crop": [0.5, 0.6, 0.9] },
+    "16-bridal-french.jpg": { "tags": ["bridal", "french"], "caption": "Something white", "alt": "Bridal almond nails with a crisp white french tip", "crop": [0.5, 0.45, 0.9] },
+    "17-easter-pastel.jpg": { "tags": ["seasonal", "french"], "caption": "Easter pastels", "alt": "Pastel pink and yellow french tips with polka dot and stripe accents", "crop": [0.66, 0.5, 0.56] },
+    "18-spring-break-yellow.jpg": { "tags": ["seasonal", "french"], "caption": "Spring break yellow", "alt": "Sheer nails with soft yellow french tips and a lemon accent", "crop": [0.5, 0.45, 0.9] },
+    "19-blue-striped.jpg": { "tags": ["art"], "caption": "Stripes on stripes", "alt": "Milky white nails with navy and sky blue striped accents", "crop": [0.62, 0.55, 0.7] },
+    "20-classic-set.jpg": { "tags": ["french"], "caption": "Classic with a twist", "alt": "Sheer nails with a fine blue french tip", "crop": [0.4, 0.62, 0.8] },
+    "about-lexus-wedding.jpg": { "tags": [], "role": "about", "alt": "Lexus smiling on her wedding day as her husband kisses her cheek", "crop": [0.5, 0.55, 1] }
+  }
+}
