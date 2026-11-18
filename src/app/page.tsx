@@ -12,6 +12,8 @@ Signature:   1) reveal slider sweeps on its own, then follows the scroll until y
              2) Draper -> Mapleton route line draws itself, heart beating at Provo
              3) her captions light up word by word as you scroll
 */
+import Link from "next/link";
+import type { Metadata } from "next";
 import Image from "next/image";
 import BookLink from "@/components/BookLink";
 import CompareSlider from "@/components/CompareSlider";
@@ -19,14 +21,22 @@ import Gallery from "@/components/Gallery";
 import Header from "@/components/Header";
 import Motion from "@/components/Motion";
 import Toast from "@/components/Toast";
+import BookingSteps from "@/components/BookingSteps";
+import JsonLd from "@/components/JsonLd";
+import PriceMenu from "@/components/PriceMenu";
+import SiteFooter from "@/components/SiteFooter";
 import { Bow, Heart, HeartOutline, Horse, Instagram, Mountain, Plus, Ranch, Sparkle, Wave, Whisk } from "@/components/icons";
+import { CITIES } from "@/content/cities";
 import { aboutPhoto, comparePairs, galleryPhotos } from "@/content/photos";
-import { SITE_URL } from "@/content/url";
-import { ADD_ONS, INSTAGRAM_HANDLE, INSTAGRAM_URL, SERVICE_AREA, SERVICES } from "@/content/site";
+import { INSTAGRAM_HANDLE, SERVICE_AREA } from "@/content/site";
+import { faqSchema, salonSchema, websiteSchema, type QA } from "@/lib/schema";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 const HOME = "Provo";
+const CITY_SLUGS: Record<string, string> = Object.fromEntries(CITIES.map((c) => [c.name, c.slug]));
 
-const FAQ = [
+const FAQ: QA[] = [
   {
     q: "What's the difference between Builder Gel and Gel-X?",
     a: "Builder Gel is a strong gel built right over your natural nails to add strength and shape. Gel-X uses soft gel tips to add length right away.",
@@ -57,12 +67,6 @@ const LOVES = [
   { icon: Whisk, label: "Cooking and baking" },
 ];
 
-const STEPS = [
-  { title: "Pick your set", body: "Screenshot a favorite from the gallery or bring your own inspo." },
-  { title: `DM @${INSTAGRAM_HANDLE}`, body: "Tell Lexus the service you want and the days that work for you." },
-  { title: "Get your time and address", body: "Your appointment time and the address come by DM once you're booked." },
-];
-
 const FLOATERS = [
   { kind: "heart", depth: 10, cls: "floater--far", style: { left: "44%", top: "8%", width: "2.2rem", "--i": 1, "--rot": "-10deg" } },
   { kind: "bow", depth: 18, cls: "floater--far", style: { right: "34%", top: "14%", width: "3.6rem", "--i": 2, "--rot": "8deg" } },
@@ -80,35 +84,10 @@ function FloaterIcon({ kind }: { kind: string }) {
   return <Heart />;
 }
 
-function bookMessage(service: string) {
-  return `Hi Lexus! I'd love to book ${service} ✨`;
-}
-
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "NailSalon",
-  name: "Nails with Lexus",
-  description: "At-home nail salon in Provo, Utah specializing in Builder Gel and Gel-X.",
-  url: SITE_URL,
-  image: `${SITE_URL}/photos/02-cherry-red.jpg`,
-  address: { "@type": "PostalAddress", addressLocality: "Provo", addressRegion: "UT", addressCountry: "US" },
-  areaServed: SERVICE_AREA.map((city) => ({ "@type": "City", name: `${city}, UT` })),
-  priceRange: "$30–$45",
-  sameAs: [INSTAGRAM_URL],
-  employee: { "@type": "Person", name: "Lexus Abbott", jobTitle: "Licensed nail technician" },
-  // Only services with a set price; Gel-X is "DM for pricing" for now.
-  makesOffer: SERVICES.filter((s) => s.price.startsWith("$")).map((s) => ({
-    "@type": "Offer",
-    price: s.price.replace("$", ""),
-    priceCurrency: "USD",
-    itemOffered: { "@type": "Service", name: s.name },
-  })),
-};
-
 export default function Home() {
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <JsonLd data={[salonSchema(), websiteSchema(), faqSchema(FAQ)]} />
       <Header />
       <Motion />
       <Toast />
@@ -218,67 +197,11 @@ export default function Home() {
           <div className="wrap">
             <h2 id="prices-title" className="section-title display m-0">The menu</h2>
             <p className="lede">Simple prices, no surprises. Add-ons go on any set.</p>
-            <div className="services__cols">
-              <ul className="menu" data-arrive="leaders">
-                {SERVICES.map((s, i) => (
-                  <li key={s.name} style={{ "--i": i } as React.CSSProperties}>
-                    <span className="name">{s.name}</span>
-                    <span className="leader" aria-hidden />
-                    <span className={s.price.startsWith("$") ? "price" : "price price--ask"}>{s.price}</span>
-                    <span className="note">{s.note}</span>
-                    <BookLink
-                      className="btn btn--white menu__book"
-                      message={bookMessage(s.bookAs ?? s.name)}
-                      aria-label={`Book ${s.name}`}
-                    >
-                      <Heart className="w-4" />
-                      Book this
-                    </BookLink>
-                  </li>
-                ))}
-              </ul>
-              <div className="services__addons" data-arrive="tilt">
-                <Bow className="services__bow" />
-                <h3>Add a little extra</h3>
-                <ul className="menu menu--small" data-arrive="leaders">
-                  {ADD_ONS.map((s, i) => (
-                    <li key={s.name} style={{ "--i": i } as React.CSSProperties}>
-                      <span className="name">{s.name}</span>
-                      <span className="leader" aria-hidden />
-                      <span className="price">{s.price}</span>
-                      {s.note && <span className="note">{s.note}</span>}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
+            <PriceMenu />
           </div>
         </section>
 
-        {/* ---------- How to book ---------- */}
-        <section className="howto" aria-labelledby="howto-title">
-          <div className="wrap">
-            <h2 id="howto-title" className="howto__title display">How to book</h2>
-            <ol className="steps" data-arrive="slots">
-              {STEPS.map((step, i) => (
-                <li key={step.title} style={{ "--i": i, "--r": `${(i - 1) * 2}deg` } as React.CSSProperties}>
-                  <span className="steps__num display" aria-hidden>{i + 1}</span>
-                  <h3>{step.title}</h3>
-                  <p>{step.body}</p>
-                </li>
-              ))}
-            </ol>
-            <div className="howto__ctas">
-              <BookLink magnetic>
-                <Instagram />
-                Message Lexus
-              </BookLink>
-              <a className="link" href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">
-                or visit @{INSTAGRAM_HANDLE}
-              </a>
-            </div>
-          </div>
-        </section>
+        <BookingSteps />
 
         {/* ---------- About ---------- */}
         <section id="about" className="section about" aria-labelledby="about-title">
@@ -332,7 +255,7 @@ export default function Home() {
               {SERVICE_AREA.map((town, i) => (
                 <li key={town} className={town === HOME ? "home" : undefined} style={{ "--i": i } as React.CSSProperties}>
                   {town === HOME && <Heart />}
-                  {town}
+                  {CITY_SLUGS[town] ? <Link href={`/nails/${CITY_SLUGS[town]}`}>{town}</Link> : town}
                   {town === HOME && <small>home base</small>}
                 </li>
               ))}
@@ -382,30 +305,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="footer">
-        <div className="wrap">
-          <p className="footer__big">See you in the chair.</p>
-          <div className="footer__ctas">
-            <BookLink className="btn btn--cherry">
-              <Instagram />
-              Book on Instagram
-            </BookLink>
-            <a className="link" href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">@{INSTAGRAM_HANDLE}</a>
-          </div>
-          <div className="footer__row">
-            <span>Nails with Lexus · At-home nail salon in Provo, Utah</span>
-            <span>Made with <Heart className="inline w-3 align-[-1px] text-[var(--cherry)]" title="love" /> in Provo</span>
-          </div>
-        </div>
-      </footer>
-
-      <div className="bookbar" data-show="false">
-        <BookLink>
-          <Instagram />
-          Book on Instagram
-        </BookLink>
-        <a href="#prices" className="btn btn--ghost">Prices</a>
-      </div>
+      <SiteFooter />
     </>
   );
 }

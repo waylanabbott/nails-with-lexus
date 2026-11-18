@@ -1,15 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef } from "react";
 import BookLink from "./BookLink";
 import { Heart, Instagram } from "./icons";
 
 const LINKS = [
-  { href: "#sets", label: "The sets" },
-  { href: "#prices", label: "Prices" },
-  { href: "#about", label: "About" },
-  { href: "#area", label: "Where" },
-  { href: "#faq", label: "FAQ" },
+  { href: "/#sets", label: "The sets" },
+  { href: "/#prices", label: "Prices" },
+  { href: "/#about", label: "About" },
+  { href: "/#area", label: "Where" },
+  { href: "/#faq", label: "FAQ" },
 ];
 
 // Gains a ground once you scroll, hides while scrolling down, returns on the way up.
@@ -39,10 +40,10 @@ export default function Header() {
   return (
     <header ref={ref} className="header" data-scrolled="false" data-hidden="false">
       <div className="wrap header__inner">
-        <a href="#top" className="wordmark" aria-label="Nails with Lexus, back to top">
+        <Link href="/" className="wordmark" aria-label="Nails with Lexus home">
           <Heart className="w-[1.05rem]" />
           Nails with Lexus
-        </a>
+        </Link>
         <nav className="nav" aria-label="Sections">
           {LINKS.map((l) => (
             <a key={l.href} href={l.href}>{l.label}</a>
