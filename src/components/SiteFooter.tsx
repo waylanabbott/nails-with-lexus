@@ -25,7 +25,7 @@ export default function SiteFooter() {
             ))}
           </nav>
           <div className="footer__row">
-            <span>Nails with Lexus · At-home nail salon in Provo, Utah</span>
+            <span>Nails with Lexus · At-home nail salon in Provo, Utah · <Link className="footer__legal" href="/privacy">Privacy</Link></span>
             <span>Made with <Heart className="inline w-3 align-[-1px] text-[var(--cherry)]" title="love" /> in Provo</span>
           </div>
         </div>
