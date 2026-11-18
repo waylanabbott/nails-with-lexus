@@ -25,6 +25,12 @@ npm run build
 
 Originals go in `./photos`. The **filename is the only link** between code and image.
 
+**Originals are not in git.** `./photos` is in `.gitignore`: the originals live only on the laptop and on
+Lexus's phone, because phone photos carry GPS and she works from home. What's committed is the processed,
+metadata-free output (`public/photos/` + `src/content/photos.generated.json`), and that's all a build needs.
+Back the originals up somewhere private; a fresh clone can build and deploy, but can't re-run `npm run photos`
+until the originals are copied back into `./photos`.
+
 - **Swap a photo:** replace the file with one of the same name, then run `npm run photos`.
   If the new shot is framed differently, adjust its `crop` in `photos.json`
   (`[centerX, centerY, width]` as fractions of the original), or delete `crop` to get a centered 4:5 frame.
@@ -65,6 +71,18 @@ The Instagram profile link is the fallback.
 - [ ] **Google reviews:** once the profile is live, copy its "Ask for reviews" link and send it to happy clients
       after appointments. Reply to every review. Then add real reviews to the site's review slots.
 - [ ] **Web Analytics:** make sure it's switched on in the Vercel project (Analytics tab).
+
+## Switching to a custom domain
+
+1. Buy the domain (in the Vercel dashboard: Domains, or `vercel domains buy <name>`).
+2. Add it to this project: Project → Settings → Domains → Add.
+3. Set the env var `SITE_URL` (e.g. `https://nailswithlexus.com`) for Production in Project → Settings →
+   Environment Variables. Canonicals, OG images, JSON-LD, sitemap and robots all follow it.
+4. In Settings → Domains, edit `nails-with-lexus.vercel.app` and set it to **redirect (308)** to the new domain.
+5. Redeploy production (push to main, or Deployments → Redeploy) and spot-check `/sitemap.xml` and a page's
+   `<link rel="canonical">`.
+6. Update the website link in the Google Business Profile, add the new domain to Search Console (submit the
+   new `/sitemap.xml`), and change the Instagram bio link.
 
 ## TODO: questions for Lexus
 

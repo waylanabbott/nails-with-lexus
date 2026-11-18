@@ -62,6 +62,11 @@ async function processOne(file, crop) {
   };
 }
 
+if (!fs.existsSync(SRC)) {
+  // Originals aren't in git; they live on the laptop (and Lexus's phone). Builds don't need them.
+  console.error('No ./photos folder. Put the original photos in ./photos to re-process them.');
+  process.exit(1);
+}
 fs.mkdirSync(OUT, { recursive: true });
 const files = fs.readdirSync(SRC).filter((f) => /\.jpe?g$/i.test(f) && !manifest.exclude.includes(f)).sort();
 const images = {};
