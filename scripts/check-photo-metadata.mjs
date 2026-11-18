@@ -11,6 +11,12 @@ const files = process.argv.length > 2
   ? process.argv.slice(2)
   : fs.readdirSync(DEFAULT_DIR).map((f) => path.join(DEFAULT_DIR, f));
 
+// Zero files means the images are missing (e.g. excluded from the upload), which is its own failure.
+if (files.length === 0) {
+  console.error(`No images found in ${DEFAULT_DIR}. The site would ship without photos.`);
+  process.exit(1);
+}
+
 let leaks = 0;
 for (const file of files) {
   const meta = await sharp(fs.readFileSync(file)).metadata();
