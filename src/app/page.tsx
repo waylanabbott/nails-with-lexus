@@ -18,6 +18,7 @@ import Image from "next/image";
 import BookLink from "@/components/BookLink";
 import CompareSlider from "@/components/CompareSlider";
 import Gallery from "@/components/Gallery";
+import GalleryReel from "@/components/GalleryReel";
 import Header from "@/components/Header";
 import Motion from "@/components/Motion";
 import Toast from "@/components/Toast";
@@ -187,6 +188,7 @@ export default function Home() {
                 <h2 id="sets-title" className="section-title display text-[var(--cherry)] m-0">The sets</h2>
                 <p className="lede">Real sets from Lexus&apos;s chair. Pick a style to narrow it down.</p>
               </div>
+              <GalleryReel />
             </div>
             <Gallery photos={galleryPhotos} />
           </div>
