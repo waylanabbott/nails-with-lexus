@@ -85,11 +85,11 @@ Once answered: add FAQ entries in `src/app/page.tsx` and prices in `src/content/
 
 ## Later: request form (Resend)
 
-Not built yet; DMs are the only booking path for now. `src/components/RequestForm.tsx` holds a commented-out
-sketch. The plan when it comes back:
+Not built yet; DMs are the only booking path for now. The plan when it comes back:
 
 - [ ] Lexus signs up for a free Resend account with her own email.
 - [ ] Add `RESEND_API_KEY` and `BOOKING_TO_EMAIL` to Vercel and `.env.local` (server-only, never `NEXT_PUBLIC_`).
 - [ ] Server action sends from `onboarding@resend.dev` to her email, with `reply_to` set to the client's email when given.
 - [ ] Honeypot field + simple per-IP rate limit so spam can't burn the 100/day free quota.
+- [ ] Loosen `form-action` in the CSP (`next.config.ts`) and update `/privacy` to describe what the form collects.
 - [ ] When a domain is added, verify it in Resend and switch the from address.
