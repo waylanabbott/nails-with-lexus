@@ -17,7 +17,7 @@ export default function PriceMenu() {
             <span className="leader" aria-hidden />
             <span className={s.price.startsWith("$") ? "price" : "price price--ask"}>{s.price}</span>
             <span className="note">{s.note}</span>
-            <BookLink className="btn btn--white menu__book" message={bookMessage(s.bookAs ?? s.name)} aria-label={`Book ${s.name}`}>
+            <BookLink className="btn btn--white menu__book" message={bookMessage(s.bookAs ?? s.name)} aria-label={`Book this: ${s.name}`}>
               <Heart className="w-4" />
               Book this
             </BookLink>

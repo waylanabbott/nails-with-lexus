@@ -125,8 +125,8 @@ export default function Home() {
 
             {/* Outline copy in front of the slider so the photo reads as standing inside the letters */}
             <div className="hero__title-front display" aria-hidden>
-              <span className="rise"><span style={{ "--i": 0 } as React.CSSProperties}>Nails</span></span>
-              <span className="rise l2"><span style={{ "--i": 1 } as React.CSSProperties}><small>with</small>Lexus</span></span>
+              <span className="rise"><span style={{ "--i": 0 } as React.CSSProperties} data-t="Nails" /></span>
+              <span className="rise l2"><span style={{ "--i": 1 } as React.CSSProperties}><small data-t="with" /><span data-t="Lexus" /></span></span>
             </div>
 
             <div className="hero__copy">
