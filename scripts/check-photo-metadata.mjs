@@ -7,12 +7,15 @@ import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const DEFAULT_DIR = path.join(ROOT, 'public', 'photos');
-const files = process.argv.length > 2
-  ? process.argv.slice(2)
-  : fs.readdirSync(DEFAULT_DIR).map((f) => path.join(DEFAULT_DIR, f));
+const MEDIA_DIR = path.join(ROOT, 'public', 'media');
+const IMAGE = /\.(jpe?g|png|webp|avif)$/i;
+const photoFiles = fs.readdirSync(DEFAULT_DIR).map((f) => path.join(DEFAULT_DIR, f));
+// Video posters and other site images are checked too.
+const mediaFiles = fs.existsSync(MEDIA_DIR) ? fs.readdirSync(MEDIA_DIR).filter((f) => IMAGE.test(f)).map((f) => path.join(MEDIA_DIR, f)) : [];
+const files = process.argv.length > 2 ? process.argv.slice(2) : [...photoFiles, ...mediaFiles];
 
 // Zero files means the images are missing (e.g. excluded from the upload), which is its own failure.
-if (files.length === 0) {
+if (process.argv.length <= 2 && photoFiles.length === 0) {
   console.error(`No images found in ${DEFAULT_DIR}. The site would ship without photos.`);
   process.exit(1);
 }
