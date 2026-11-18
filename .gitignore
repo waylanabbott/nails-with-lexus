@@ -42,3 +42,6 @@ next-env.d.ts
 
 # local browser checks
 /.playwright-mcp
+
+# photo originals: kept on the laptop only, never committed
+/photos
