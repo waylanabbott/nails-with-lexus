@@ -1,0 +1,48 @@
+{
+  "_readme": "Lexus: edit the labels (max 5 words each) and photos to match how you actually work, then follow \"Making reels\" in the README to regenerate and re-render. Keep each 'anim' value from this list: push, file, dehydrate, base, apex, cure, refine, color, oil, size, etch, tipgel, press, shape. 'photo' must be a set made with that service (any file in public/photos except 13, 15 and the wedding photo).",
+  "builder-gel": {
+    "title": "How Builder Gel works",
+    "photo": "08-brown-almond.jpg",
+    "caption": "How a Builder Gel set comes together, step by step. Builder Gel & Gel-X in Provo, Utah. DM @nails.with.lexus to book.",
+    "steps": [
+      { "label": "Prep and push cuticles", "anim": "push" },
+      { "label": "Shape and buff", "anim": "file" },
+      { "label": "Dehydrate", "anim": "dehydrate" },
+      { "label": "Base layer", "anim": "base" },
+      { "label": "Build the apex", "anim": "apex" },
+      { "label": "Cure under the LED lamp", "anim": "cure" },
+      { "label": "File and refine", "anim": "refine" },
+      { "label": "Color + top coat", "anim": "color" },
+      { "label": "Cuticle oil", "anim": "oil" }
+    ]
+  },
+  "gel-x": {
+    "title": "How Gel-X works",
+    "photo": "02-cherry-red.jpg",
+    "caption": "How a Gel-X set comes together, step by step. Builder Gel & Gel-X in Provo, Utah. DM @nails.with.lexus to book.",
+    "steps": [
+      { "label": "Prep", "anim": "push" },
+      { "label": "Size the tips", "anim": "size" },
+      { "label": "Etch", "anim": "etch" },
+      { "label": "Gel on the tip", "anim": "tipgel" },
+      { "label": "Press on", "anim": "press" },
+      { "label": "Cure", "anim": "cure" },
+      { "label": "Shape", "anim": "shape" },
+      { "label": "Color + top coat", "anim": "color" }
+    ]
+  },
+  "comparison": {
+    "title": "Gel manicure vs Builder Gel",
+    "photo": "11-neutral-brown.jpg",
+    "caption": "Gel manicure or Builder Gel? Here's the difference in one cutaway. Builder Gel & Gel-X in Provo, Utah. DM @nails.with.lexus to book.",
+    "left": "Gel manicure",
+    "right": "Builder Gel",
+    "labels": {
+      "natural": "Natural nail",
+      "polish": "Thin gel polish",
+      "builder": "Thicker builder layer",
+      "apex": "The apex",
+      "color": "Color on top"
+    }
+  }
+}

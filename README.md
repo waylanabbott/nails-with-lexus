@@ -111,3 +111,55 @@ Not built yet; DMs are the only booking path for now. The plan when it comes bac
 - [ ] Honeypot field + simple per-IP rate limit so spam can't burn the 100/day free quota.
 - [ ] Loosen `form-action` in the CSP (`next.config.ts`) and update `/privacy` to describe what the form collects.
 - [ ] When a domain is added, verify it in Resend and switch the from address.
+
+## Making reels
+
+The Instagram reels are generated, not hand-edited. Sources live in `video/`; everything they produce
+(HyperFrames projects, renders, MP4s, covers, snapshots) goes to `./exports`, which is gitignored.
+
+- `video/build-reels.mjs`: the photo reels (chrome, neutral, art, compilation). Shots are listed at the top of the file.
+- `video/build-process.mjs` + `video/process-steps.json`: the cartoon "how it works" reels.
+- `video/shared/fonts/`: Cherry Bomb One and Figtree (both SIL Open Font License).
+- `video/showcase-plan.md`: rules, shot list and lengths.
+
+Rules both scripts enforce: photos come only from `public/photos` (processed, metadata-free), and 13, 15 and the
+wedding photo are refused. Reels are silent; audio gets added inside Instagram.
+
+**1. Edit the steps.** In `video/process-steps.json`, change any `label` (5 words max) or the closing `photo`
+(it must be a set actually done with that service). Keep each `anim` value from the list in the file's `_readme`.
+
+**2. Regenerate the projects.**
+
+```bash
+node video/build-process.mjs   # -> exports/work/process/{builder-gel,gel-x,comparison}
+node video/build-reels.mjs     # -> exports/work/reels/{chrome,neutral,art,compilation}
+```
+
+**3. Check and look at it** (from inside a project folder, e.g. `exports/work/process/builder-gel`):
+
+```bash
+npx --yes hyperframes@0.9.65 check              # must report ok; "no sound" is expected
+npx --yes hyperframes@0.9.65 snapshot --review  # stills of every scene and cut
+npx --yes hyperframes@0.9.65 preview            # optional: scrub it in the browser
+```
+
+**4. Render.**
+
+```bash
+npx --yes hyperframes@0.9.65 render --quality delivery -o ../render-builder-gel.mp4
+```
+
+**5. Export for Instagram** (from the repo root; strips metadata, keeps video only, cover = first frame):
+
+```bash
+ffmpeg -i exports/work/process/render-builder-gel.mp4 -map 0:v:0 -c copy -an -map_metadata -1 -movflags +faststart exports/process/reel-builder-gel.mp4
+ffmpeg -i exports/process/reel-builder-gel.mp4 -frames:v 1 -q:v 2 -map_metadata -1 exports/process/cover-builder-gel.jpg
+```
+
+**Website loop** (only when the compilation changes; keep each file under 1 MB, then commit `public/media`):
+
+```bash
+ffmpeg -i exports/reel-compilation.mp4 -vf scale=540:960:flags=lanczos -c:v libx264 -preset veryslow -crf 24 -profile:v high -pix_fmt yuv420p -an -map_metadata -1 -movflags +faststart public/media/gallery-reel.mp4
+ffmpeg -i exports/reel-compilation.mp4 -vf scale=540:960:flags=lanczos -c:v libvpx-vp9 -crf 33 -b:v 0 -row-mt 1 -an -map_metadata -1 public/media/gallery-reel.webm
+ffmpeg -i exports/reel-compilation.mp4 -frames:v 1 -vf scale=540:960:flags=lanczos -q:v 4 -map_metadata -1 public/media/gallery-reel-poster.jpg
+```
