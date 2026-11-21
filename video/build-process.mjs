@@ -1,5 +1,5 @@
 // Writes one HyperFrames project per "process" explainer reel, from exports/process/process-steps.json.
-// Flat cartoon illustration only (SVG + GSAP); the one real photo is the closing "The real result" shot.
+// Flat nail-only motion graphics (SVG + GSAP); the one real photo is the closing "The real result" shot.
 // Usage: node video/build-process.mjs   -> exports/work/process/<name>/ (gitignored)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,186 +24,295 @@ const HEART = `<svg viewBox="0 0 24 22" fill="currentColor"><path d="M12 21.2c-.
 const BOW = `<svg viewBox="0 0 64 48" fill="currentColor"><path d="M30 20c-6-9-17-16-24-13S1 22 6 27s15 1 24-3Z"/><path d="M34 20c6-9 17-16 24-13s5 15 0 20-15 1-24-3Z"/><path d="M29 24c-4 6-9 14-13 21l7-1 3 4c3-8 5-15 6-22Zm6 0c4 6 9 14 13 21l-7-1-3 4c-3-8-5-15-6-22Z"/><rect x="27" y="16" width="10" height="11" rx="4.5"/></svg>`;
 const HEART_PATH = 'M12 21.2c-.4 0-.8-.1-1.1-.4C5.6 16.5 1 12.6 1 7.4 1 3.9 3.6 1.2 7 1.2c2 0 3.8 1 5 2.6 1.2-1.6 3-2.6 5-2.6 3.4 0 6 2.7 6 6.2 0 5.2-4.6 9.1-9.9 13.4-.3.3-.7.4-1.1.4Z';
 
-// ---------- Nail shapes (viewBox 0 0 800 700) ----------
-const NAIL = {
-  almond: 'M318,400 L318,235 Q318,150 400,140 Q482,150 482,235 L482,400 Q400,420 318,400 Z',
-  natural: 'M318,400 L318,252 Q318,214 400,211 Q482,214 482,252 L482,400 Q400,420 318,400 Z',
-  long: 'M318,400 L318,200 Q318,62 400,22 Q482,62 482,200 L482,400 Q400,420 318,400 Z',
-};
-const TIP = 'M318,300 L318,200 Q318,62 400,22 Q482,62 482,200 L482,300 Q400,312 318,300 Z';
+// ---------- The nail: one large almond-tip arch (the site's --tip frame shape), no finger ----------
+// Drawn in canvas pixels (1080x1920). The flat end of the arch is the cuticle end.
+const NX = 190;
+const NW = 700; // the top is a half circle of radius NW / 2
+const NBOTTOM = 1560;
+const NTOP = { full: 650, short: 1090 };
+const SLIVER = 24; // free edge still to be filed off
+const STEEL = { body: '#cfcad6', light: '#efedf3', shade: '#a59eb1' };
 
 // Which nail state each step leaves behind (cumulative).
-const LEAVES = { push: 'pushed', base: 'base', apex: 'builder', refine: 'refined', color: 'color', oil: 'oil', etch: 'etched', press: 'tip', shape: 'refined' };
+const LEAVES = { push: 'pushed', file: 'shaped', dehydrate: 'dry', base: 'base', apex: 'builder', refine: 'refined', color: 'color', oil: 'oil', etch: 'etched', press: 'tip', shape: 'shaped' };
 
 function stepDuration(label) {
   const words = label.split(/\s+/).length;
   return Math.max(1.15, +(0.45 + 0.25 * words).toFixed(2));
 }
 
-// ---------- The hand ----------
-function handSvg(id, reel, state) {
+function arch(top, w = NW) {
+  const x = 540 - w / 2;
+  const r = w / 2;
+  const rb = 48;
+  return `M${x},${top + r} A${r},${r} 0 0 1 ${x + w},${top + r} L${x + w},${NBOTTOM - rb} Q${x + w},${NBOTTOM} ${x + w - rb},${NBOTTOM} L${x + rb},${NBOTTOM} Q${x},${NBOTTOM} ${x},${NBOTTOM - rb} Z`;
+}
+
+const naturalTop = (reel) => (reel === 'gel-x' ? NTOP.short : NTOP.full);
+const productTop = (reel, state) => (state.has('tip') ? NTOP.full : naturalTop(reel));
+
+// The nail in a given state. Natural layers clip to the natural nail; product layers clip to the current outline
+// (the long tip once Gel-X is pressed on).
+function nailSvg(id, reel, state) {
   const has = (k) => state.has(k);
+  const show = (on) => (on ? 1 : 0);
   const tip = has('tip');
-  const nailPath = reel === 'gel-x' ? (tip ? NAIL.long : NAIL.natural) : NAIL.almond;
-  const op = (on) => (on ? 1 : 0);
+  const nat = naturalTop(reel);
+  const top = productTop(reel, state);
+  const natPath = arch(nat);
+  const path = arch(top);
+  const smile = nat + (reel === 'gel-x' ? 130 : 300);
+  const sliver = reel === 'gel-x' ? tip && !has('shaped') : !has('shaped');
+  const etch = Array.from({ length: 9 }, (_, i) => nat + 170 + i * 30).filter((y) => y < 1530)
+    .map((y, i) => `<path d="M${200 + (i % 2) * 18},${y} L880,${y - 6}" stroke="#d99a90" stroke-width="3" stroke-dasharray="18 14" opacity="0.75"/>`).join('');
   return `
-  <svg id="${id}-hand" viewBox="0 0 800 700" width="800" height="700" overflow="visible">
-    <defs><clipPath id="${id}-nailclip"><path d="${nailPath}"/></clipPath>
-      <clipPath id="${id}-longclip"><path d="${NAIL.long}"/></clipPath>
-      <radialGradient id="${id}-glowgrad" cx="50%" cy="60%" r="60%"><stop offset="0%" stop-color="#f3e9ff"/><stop offset="100%" stop-color="#c9b6ff" stop-opacity="0"/></radialGradient></defs>
-    <circle cx="400" cy="380" r="300" fill="${C.white}" opacity="0.55"/>
-    <path d="M40,1560 L40,880 Q40,720 180,700 L620,700 Q760,720 760,880 L760,1560 Z" fill="${C.skinSide}"/>
-    <path d="M95,900 L95,392 Q95,300 185,300 Q275,300 275,392 L275,900 Z" fill="${C.skinSide}"/>
-    <path d="M137,420 L137,382 Q137,338 185,333 Q233,338 233,382 L233,420 Q185,431 137,420 Z" fill="${C.nail}"/>
-    <path d="M525,900 L525,342 Q525,250 615,250 Q705,250 705,342 L705,900 Z" fill="${C.skinSide}"/>
-    <path d="M182,560 Q185,575 188,560 M612,520 Q615,535 618,520" stroke="${C.crease}" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.6"/>
-    <path d="M567,370 L567,332 Q567,288 615,283 Q663,288 663,332 L663,370 Q615,381 567,370 Z" fill="${C.nail}"/>
-    <path d="M265,980 L265,252 Q265,120 400,115 Q535,120 535,252 L535,980 Q400,1010 265,980 Z" fill="${C.skin}"/>
-    <path d="M500,980 L500,262 Q500,172 468,138 Q535,160 535,252 L535,980 Z" fill="${C.skinShade}" opacity="0.7"/>
-    <path d="M200,1120 Q400,1160 600,1120" stroke="${C.crease}" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.5"/>
-    <path d="M348,560 Q400,578 452,560 M362,592 Q400,604 438,592" stroke="${C.crease}" stroke-width="6" fill="none" stroke-linecap="round"/>
-    <g id="${id}-nail">
-      <path d="${nailPath}" fill="${C.nail}" stroke="${C.nailRim}" stroke-width="4"/>
-      <g clip-path="url(#${id}-nailclip)">
-        <g id="${id}-etched" opacity="${op(has('etched') && !tip)}">
-          ${[260, 290, 320, 350, 380].map((y) => `<path d="M330,${y} L470,${y - 6}" stroke="#d6a49b" stroke-width="3" stroke-linecap="round"/>`).join('')}
-        </g>
-        <path id="${id}-base" d="${nailPath}" fill="#f2aebb" opacity="${has('base') ? 0.5 : 0}"/>
-        <g id="${id}-builder" opacity="${op(has('builder') || tip)}">
-          <path d="${nailPath}" fill="#f7cdd5"/>
-          <ellipse id="${id}-apexglow" cx="400" cy="${reel === 'gel-x' ? 210 : 262}" rx="56" ry="88" fill="${C.white}" opacity="0.5"/>
-        </g>
-        <path id="${id}-color" d="${nailPath}" fill="${C.cherry}" opacity="${op(has('color'))}"/>
-        <path id="${id}-shine" d="M352,${reel === 'gel-x' && tip ? 120 : 196} Q346,285 354,372" stroke="${C.white}" stroke-width="14" stroke-linecap="round" fill="none" opacity="${has('refined') || has('color') ? 0.75 : 0}"/>
+  <svg id="${id}-svg" viewBox="0 0 1080 1920" width="1080" height="1920" overflow="visible">
+    <defs>
+      <clipPath id="${id}-nat"><path d="${natPath}"/></clipPath>
+      <clipPath id="${id}-clip"><path d="${path}"/></clipPath>
+      <linearGradient id="${id}-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7cfc8"/><stop offset="1" stop-color="#efb1aa"/></linearGradient>
+      <linearGradient id="${id}-tipgrad" gradientUnits="userSpaceOnUse" x1="0" y1="${NBOTTOM}" x2="0" y2="${NTOP.full}">
+        <stop offset="0" stop-color="#f6c6cf" stop-opacity="0.25"/><stop offset="0.5" stop-color="#fbe8eb" stop-opacity="0.82"/><stop offset="1" stop-color="#fff9f7" stop-opacity="0.96"/>
+      </linearGradient>
+      <radialGradient id="${id}-soft"><stop offset="0" stop-color="${C.white}"/><stop offset="1" stop-color="${C.white}" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${id}-uv" cx="50%" cy="40%" r="65%"><stop offset="0" stop-color="#efe4ff"/><stop offset="1" stop-color="#b9a2ff" stop-opacity="0.15"/></radialGradient>
+      <linearGradient id="${id}-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd27a" stop-opacity="0"/><stop offset="1" stop-color="#ffc85a" stop-opacity="0.95"/></linearGradient>
+    </defs>
+    <path d="${arch(top - (sliver ? SLIVER : 0))}" transform="translate(20 24)" fill="#e9b0ba" opacity="0.45"/>
+    <g id="${id}-sliver" opacity="${show(sliver)}"><path d="${arch(top - SLIVER)}" fill="#fbeee9" stroke="#e3a89e" stroke-width="4"/></g>
+    <g clip-path="url(#${id}-nat)">
+      <path d="${natPath}" fill="url(#${id}-body)"/>
+      <path d="M150,${smile} Q540,${smile - 110} 930,${smile} L930,${nat - 40} L150,${nat - 40} Z" fill="#fdf3ee"/>
+      <ellipse cx="540" cy="${NBOTTOM}" rx="170" ry="120" fill="#fbe4de"/>
+      <path id="${id}-natshine" d="M292,${nat + 200} Q278,${(nat + 1640) / 2} 292,1440" stroke="${C.white}" stroke-width="22" stroke-linecap="round" fill="none" opacity="${has('dry') ? 0 : 0.45}"/>
+      <g id="${id}-etched" opacity="${show(has('etched') && !tip)}">${etch}</g>
+      <g id="${id}-film" opacity="${show(!has('pushed'))}"><path d="M150,1600 L150,1500 Q540,1430 930,1500 L930,1600 Z" fill="#f1d2c6"/></g>
+    </g>
+    <path d="${natPath}" fill="none" stroke="#e3a89e" stroke-width="3" opacity="${tip ? 0.5 : 0}"/>
+    <path d="${arch(NTOP.full)}" fill="url(#${id}-tipgrad)" opacity="${show(tip)}"/>
+    <g clip-path="url(#${id}-clip)">
+      <path id="${id}-base" d="${path}" fill="#ef9fb0" opacity="${has('base') ? 0.35 : 0}"/>
+      <g id="${id}-builder" opacity="${show(has('builder'))}">
+        <path d="${path}" fill="#f8d3da" opacity="0.75"/>
+        <path id="${id}-rim" d="${path}" fill="none" stroke="${C.white}" stroke-opacity="0.55" stroke-width="30"/>
+        <ellipse id="${id}-apexglow" cx="540" cy="${top + 360}" rx="190" ry="260" fill="url(#${id}-soft)" opacity="0.85"/>
       </g>
+      <g id="${id}-color" opacity="${show(has('color'))}">
+        <path d="${path}" fill="${C.cherry}"/>
+        <ellipse cx="540" cy="${top + 360}" rx="170" ry="240" fill="url(#${id}-soft)" opacity="0.25"/>
+      </g>
+      <g id="${id}-flood" opacity="0"><path d="M100,0 Q183,-46 266,0 T432,0 T598,0 T764,0 T930,0 T1096,0 L1096,1300 L100,1300 Z" fill="${C.cherry}"/></g>
+      <g id="${id}-oil" opacity="${show(has('oil'))}"><rect x="150" y="1400" width="780" height="180" fill="url(#${id}-gold)"/></g>
+      <path id="${id}-shine" d="M300,${top + 200} Q284,${(top + 1650) / 2} 298,1450" stroke="${C.white}" stroke-width="26" stroke-linecap="round" fill="none" opacity="${has('refined') || has('color') ? 0.7 : 0}"/>
+      <g id="${id}-sweep" opacity="0"><rect x="-200" y="400" width="140" height="1400" fill="${C.white}" opacity="0.75" transform="rotate(18 540 1100)"/></g>
+      <g id="${id}-uvglow" opacity="0"><path d="${path}" fill="url(#${id}-uv)"/></g>
     </g>
-    <g id="${id}-cuticle">
-      <path d="M308,394 Q400,368 492,394 L492,426 Q400,442 308,426 Z" fill="${C.skin}" ${has('pushed') ? 'transform="translate(0 12)"' : ''}/>
-      <path id="${id}-cutline" d="M310,${has('pushed') ? 409 : 397} Q400,${has('pushed') ? 384 : 372} 490,${has('pushed') ? 409 : 397}" stroke="#e08c7a" stroke-width="6" fill="none" stroke-linecap="round" opacity="${has('pushed') ? 0.45 : 1}"/>
-      <path id="${id}-oil" d="M310,409 Q400,384 490,409" stroke="#ffd98a" stroke-width="7" fill="none" stroke-linecap="round" opacity="${op(has('oil'))}"/>
-    </g>
+    <path d="${path}" fill="none" stroke="#e3a89e" stroke-width="4"/>
   </svg>`;
 }
 
-// ---------- Tools (flat, cartoon) ----------
+// ---------- Tools: simple flat icons, working end at the origin; a wrapper translate places them ----------
 const TOOLS = {
-  pusher: (id) => `<g id="${id}-tool"><rect x="0" y="-7" width="300" height="14" rx="7" fill="#bdb6c9"/><path d="M-26,-14 Q-40,0 -26,14 L4,8 L4,-8 Z" fill="#a39cb2"/><rect x="190" y="-11" width="110" height="22" rx="11" fill="${C.cherry}"/></g>`,
-  file: (id) => `<g id="${id}-tool"><rect x="-170" y="-24" width="340" height="48" rx="24" fill="#f3dccb" stroke="#e4c1aa" stroke-width="4"/><rect x="-60" y="-24" width="120" height="48" fill="${C.cherry}" opacity="0.85"/>${[-140, -110, -80, 90, 120, 145].map((x) => `<circle cx="${x}" cy="0" r="3" fill="#d9b49b"/>`).join('')}</g>`,
-  buffer: (id) => `<g id="${id}-buffer"><rect x="-95" y="-38" width="190" height="76" rx="22" fill="${C.white}" stroke="#ead2d6" stroke-width="4"/><rect x="-95" y="-10" width="190" height="20" fill="${C.pink}"/></g>`,
-  brush: (id, bristle) => `<g id="${id}-tool"><rect x="-15" y="-250" width="30" height="170" rx="15" fill="${C.cherry}"/><rect x="-18" y="-86" width="36" height="42" rx="6" fill="#d3ccdc"/><path d="M-16,-46 Q-18,-10 0,6 Q18,-10 16,-46 Z" fill="${bristle}"/></g>`,
-  dropper: (id) => `<g id="${id}-tool"><ellipse cx="0" cy="-250" rx="34" ry="44" fill="${C.cherry}"/><rect x="-24" y="-214" width="48" height="26" rx="8" fill="${C.deep}"/><path d="M-12,-190 L-12,-30 Q0,0 12,-30 L12,-190 Z" fill="#eef4ff" stroke="#c9d6ea" stroke-width="3"/><path d="M-6,-120 L-6,-36 Q0,-20 6,-36 L6,-120 Z" fill="#ffd98a"/></g>`,
-  lamp: (id) => `<g id="${id}-lamp"><path d="M130,560 L130,290 Q130,40 400,40 Q670,40 670,290 L670,560 Z" fill="${C.white}" stroke="#ead2d6" stroke-width="6"/><path d="M175,560 L175,300 Q175,95 400,95 Q625,95 625,300 L625,560 Z" fill="#2a1430" opacity="0.08"/><ellipse id="${id}-glow" cx="400" cy="330" rx="230" ry="250" fill="url(#${id}-glowref)"/>${[260, 330, 400, 470, 540].map((x, i) => `<circle class="${id}-led" cx="${x}" cy="${118 + Math.abs(2 - i) * 14}" r="9" fill="#b9a2ff"/>`).join('')}<rect x="110" y="548" width="580" height="40" rx="20" fill="${C.cherry}"/></g>`,
+  pusher: (id) => `<g id="${id}-tool"><g transform="rotate(-35)">
+    <rect x="40" y="-14" width="380" height="28" rx="14" fill="${STEEL.body}"/>
+    <rect x="200" y="-26" width="220" height="52" rx="26" fill="${STEEL.shade}"/>
+    <path d="M-6,-46 Q-44,0 -6,46 L52,14 L52,-14 Z" fill="${STEEL.body}"/>
+    <path d="M-10,-28 Q-28,0 -12,22" stroke="${STEEL.light}" stroke-width="8" fill="none" stroke-linecap="round"/>
+  </g></g>`,
+  brush: (id, bristle, angle = 55) => `<g id="${id}-tool"><g transform="rotate(${angle})">
+    <rect x="-27" y="-470" width="54" height="310" rx="27" fill="${C.white}" stroke="#ead2d6" stroke-width="4"/>
+    <rect x="-33" y="-176" width="66" height="72" rx="8" fill="${STEEL.body}"/>
+    <rect x="-20" y="-176" width="12" height="72" fill="${STEEL.light}"/>
+    <path d="M-31,-108 L31,-108 Q35,-40 0,0 Q-35,-40 -31,-108 Z" fill="${bristle}"/>
+  </g></g>`,
+  file: (id) => `<g id="${id}-tool">
+    <rect x="-300" y="-36" width="600" height="72" rx="36" fill="#efd5c3"/>
+    <rect x="-300" y="-9" width="600" height="18" fill="${C.white}"/>
+    ${Array.from({ length: 22 }, (_, i) => `<circle cx="${-262 + i * 25}" cy="${i % 2 ? -22 : 22}" r="3" fill="#d8b49e"/>`).join('')}
+  </g>`,
+  buffer: (id, foam = '#f7c9d2') => `<g id="${id}">
+    <rect x="-170" y="-62" width="340" height="124" rx="28" fill="${C.white}" stroke="#ead2d6" stroke-width="5"/>
+    <rect x="-167" y="-18" width="334" height="36" fill="${foam}"/>
+  </g>`,
+  dropper: (id) => `<g id="${id}-tool"><g transform="rotate(25)">
+    <ellipse cx="0" cy="-370" rx="40" ry="56" fill="${C.cherry}"/>
+    <rect x="-30" y="-326" width="60" height="26" rx="8" fill="${C.deep}"/>
+    <path d="M-22,-300 L-22,-70 Q-22,-30 0,0 Q22,-30 22,-70 L22,-300 Z" fill="#eef4ff" stroke="#c9d6ea" stroke-width="4"/>
+    <path d="M-13,-200 L-13,-70 Q-13,-38 0,-18 Q13,-38 13,-70 L13,-200 Z" fill="#ffd27a"/>
+  </g></g>`,
+  // LED lamp: a white arch with lavender LEDs on its underside, wide enough to pass over the nail.
+  lamp: (id) => {
+    const leds = [195, 215, 235, 255, 270, 285, 305, 325, 345].map((a) => {
+      const r = (a * Math.PI) / 180;
+      return `<circle class="${id}-led" cx="${(540 + 384 * Math.cos(r)).toFixed(1)}" cy="${(1040 + 384 * Math.sin(r)).toFixed(1)}" r="11" fill="#b9a2ff"/>`;
+    }).join('');
+    return `<g id="${id}-lamp">
+      <path d="M110,1700 L110,1040 A430,430 0 0 1 970,1040 L970,1700" fill="none" stroke="${C.white}" stroke-width="80"/>
+      <path d="M150,1700 L150,1040 A390,390 0 0 1 930,1040 L930,1700" fill="none" stroke="#e7dcef" stroke-width="6"/>
+      ${leds}
+      <rect x="50" y="1690" width="140" height="44" rx="16" fill="${C.cherry}"/>
+      <rect x="890" y="1690" width="140" height="44" rx="16" fill="${C.cherry}"/>
+    </g>`;
+  },
 };
 
-const dust = (id, cx, cy) => [0, 1, 2, 3, 4, 5].map((i) => `<circle class="${id}-dust" cx="${cx + (i - 2.5) * 22}" cy="${cy}" r="${5 + (i % 3) * 2}" fill="#f1d3c6"/>`).join('');
+const dust = (id, cx, cy) => [0, 1, 2, 3, 4, 5].map((i) => `<circle class="${id}-dust" cx="${cx + (i - 2.5) * 22}" cy="${cy + (i % 2) * 14}" r="${6 + (i % 3) * 2}" fill="${C.white}"/>`).join('');
+
+// The Gel-X tip on its own: long arch, clear, with its untrimmed free edge and the gel in its well.
+// Move (x, y) and turn (rotation, scale about the tip's centre) live on separate groups so GSAP never composes them.
+const TIP_HELD = { x: 300, y: 155, rotation: 10, scale: 0.55 };
+function tipGroup(id) {
+  return `<g id="${id}-tipmove"><g transform="translate(540 1105)"><g id="${id}-tipturn"><g transform="translate(-540 -1105)">
+    <clipPath id="${id}-tipclip"><path d="${arch(NTOP.full)}"/></clipPath>
+    <path d="${arch(NTOP.full - SLIVER)} ${arch(NTOP.full)}" fill="#fbeee9" fill-rule="evenodd" stroke="#e3a89e" stroke-width="4"/>
+    <path d="${arch(NTOP.full)}" fill="url(#${id}-tipgrad)" stroke="#e3a89e" stroke-width="4"/>
+    <g clip-path="url(#${id}-tipclip)"><rect id="${id}-tipfill" x="150" y="1250" width="780" height="330" fill="#f2aebb" opacity="0.7"/></g>
+  </g></g></g></g>`;
+}
+const tipHeld = (id, t) => `tl.set("#${id}-tipmove", { x: ${TIP_HELD.x}, y: ${TIP_HELD.y} }, ${t});
+        tl.set("#${id}-tipturn", { rotation: ${TIP_HELD.rotation}, scale: ${TIP_HELD.scale}, svgOrigin: "0 0" }, ${t});`;
 
 // ---------- Per-step animation: SVG extras + GSAP lines ----------
-function stepAnim(id, anim, d, reel) {
+function stepAnim(id, anim, d, reel, state) {
   const T = (x) => (x * d).toFixed(2);
-  const longTop = reel === 'gel-x';
+  const top = productTop(reel, state);
   switch (anim) {
     case 'push':
-      return { svg: `<g transform="translate(470 360) rotate(-24)">${TOOLS.pusher(id)}</g>`, js: `
-        tl.fromTo("#${id}-tool", { x: 360, opacity: 0 }, { x: 0, opacity: 1, duration: ${T(0.22)}, ease: "power3.out" }, 0);
-        tl.to("#${id}-tool", { y: -90, duration: ${T(0.18)}, ease: "sine.inOut", yoyo: true, repeat: 3 }, ${T(0.27)});
-        tl.to("#${id}-cutline", { attr: { d: "M310,409 Q400,384 490,409" }, opacity: 0.45, duration: ${T(0.5)}, ease: "power1.inOut" }, ${T(0.27)});
-        tl.to("#${id}-tool", { x: 360, opacity: 0, duration: ${T(0.16)}, ease: "power2.in" }, ${T(0.82)});` };
+      return { svg: `<g transform="translate(560 1500)">${TOOLS.pusher(id)}</g>`, js: `
+        tl.fromTo("#${id}-tool", { x: 700, opacity: 0 }, { x: 0, opacity: 1, duration: ${T(0.22)}, ease: "power3.out" }, 0);
+        tl.to("#${id}-tool", { x: -20, y: 40, duration: ${T(0.13)}, ease: "sine.inOut", yoyo: true, repeat: 3 }, ${T(0.25)});
+        tl.to("#${id}-film", { y: 70, opacity: 0, duration: ${T(0.45)}, ease: "power1.inOut" }, ${T(0.27)});
+        tl.to("#${id}-tool", { x: 700, opacity: 0, duration: ${T(0.16)}, ease: "power2.in" }, ${T(0.82)});` };
     case 'file':
+    case 'shape':
+      // Passes across the free edge; each pass shaves the untrimmed sliver.
+      return { svg: `<g transform="translate(540 ${top - SLIVER + 4})">${TOOLS.file(id)}</g>${anim === 'file' ? `<g transform="translate(540 1150)">${TOOLS.buffer(`${id}-buffer`)}</g>` : ''}${dust(id, 540, top + 10)}`, js: `
+        tl.fromTo("#${id}-tool", { x: 800, opacity: 0 }, { x: 0, opacity: 1, duration: ${T(0.15)}, ease: "power3.out" }, 0);
+        tl.to("#${id}-tool", { x: -120, duration: ${T(0.08)}, ease: "sine.inOut", yoyo: true, repeat: 3 }, ${T(0.18)});
+        tl.to("#${id}-sliver", { opacity: 0, duration: ${T(0.3)}, ease: "power1.in" }, ${T(0.2)});
+        tl.fromTo(".${id}-dust", { y: 0, opacity: 0 }, { y: 160, duration: ${T(0.4)}, ease: "power1.in", stagger: ${T(0.05)}, keyframes: { opacity: [0, 1, 1, 0] } }, ${T(0.22)});
+        tl.to("#${id}-tool", { x: -900, opacity: 0, duration: ${T(0.12)}, ease: "power2.in" }, ${T(anim === 'file' ? 0.52 : 0.8)});
+        ${anim === 'file' ? `tl.fromTo("#${id}-buffer", { x: 800, opacity: 0 }, { x: 0, opacity: 1, duration: ${T(0.12)}, ease: "power3.out" }, ${T(0.6)});
+        tl.to("#${id}-buffer", { y: -120, duration: ${T(0.06)}, yoyo: true, repeat: 3, ease: "sine.inOut" }, ${T(0.73)});
+        tl.to("#${id}-buffer", { x: -900, opacity: 0, duration: ${T(0.08)}, ease: "power2.in" }, ${T(0.91)});` : `tl.to("#${id}-shine", { opacity: 0.7, duration: ${T(0.2)} }, ${T(0.7)});`}` };
     case 'refine':
-    case 'shape': {
-      const y = anim === 'shape' ? 70 : anim === 'refine' ? 230 : 150;
-      return { svg: `<g transform="translate(400 ${y})">${TOOLS.file(id)}</g>${anim === 'file' ? `<g transform="translate(400 300)">${TOOLS.buffer(id)}</g>` : ''}${dust(id, 400, y + 20)}`, js: `
-        tl.fromTo("#${id}-tool", { x: 420, opacity: 0 }, { x: 0, opacity: 1, duration: ${T(0.15)}, ease: "power3.out" }, 0);
-        tl.to("#${id}-tool", { x: 46, duration: ${T(0.07)}, ease: "sine.inOut", yoyo: true, repeat: 3 }, ${T(0.2)});
-        tl.fromTo(".${id}-dust", { y: 0, opacity: 0 }, { y: 120, duration: ${T(0.4)}, ease: "power1.in", stagger: ${T(0.05)}, keyframes: { opacity: [0, 1, 1, 0] } }, ${T(0.22)});
-        tl.to("#${id}-tool", { x: -420, opacity: 0, duration: ${T(0.12)}, ease: "power2.in" }, ${T(anim === 'file' ? 0.5 : 0.8)});
-        ${anim === 'file' ? `tl.fromTo("#${id}-buffer", { x: 420, opacity: 0 }, { x: 0, opacity: 1, duration: ${T(0.12)}, ease: "power3.out" }, ${T(0.63)});
-        tl.to("#${id}-buffer", { y: -60, duration: ${T(0.06)}, yoyo: true, repeat: 3, ease: "sine.inOut" }, ${T(0.76)});
-        tl.to("#${id}-buffer", { x: -420, opacity: 0, duration: ${T(0.08)}, ease: "power2.in" }, ${T(0.91)});` : `tl.to("#${id}-shine", { opacity: 0.75, duration: ${T(0.2)} }, ${T(0.7)});`}` };
-    }
+      return { svg: `<g transform="translate(540 1000) rotate(-8)">${TOOLS.file(id)}</g>${dust(id, 540, 1040)}`, js: `
+        tl.fromTo("#${id}-tool", { x: 800, opacity: 0 }, { x: 0, opacity: 1, duration: ${T(0.15)}, ease: "power3.out" }, 0);
+        tl.to("#${id}-tool", { x: -120, y: 120, duration: ${T(0.08)}, ease: "sine.inOut", yoyo: true, repeat: 3 }, ${T(0.18)});
+        tl.to("#${id}-rim", { strokeWidth: 12, duration: ${T(0.4)} }, ${T(0.2)});
+        tl.fromTo(".${id}-dust", { y: 0, opacity: 0 }, { y: 160, duration: ${T(0.4)}, ease: "power1.in", stagger: ${T(0.05)}, keyframes: { opacity: [0, 1, 1, 0] } }, ${T(0.22)});
+        tl.to("#${id}-tool", { x: -900, opacity: 0, duration: ${T(0.12)}, ease: "power2.in" }, ${T(0.66)});
+        tl.to("#${id}-shine", { opacity: 0.7, duration: ${T(0.2)} }, ${T(0.72)});` };
     case 'dehydrate':
-      return { svg: `<g transform="translate(400 260)">${TOOLS.brush(id, '#e9eef7')}</g>${[0, 1, 2, 3, 4].map((i) => `<circle class="${id}-drop" cx="${340 + i * 30}" cy="${250 + (i % 2) * 40}" r="${9 + (i % 3) * 3}" fill="#dfeaff" stroke="#b7c9ea" stroke-width="3"/>`).join('')}`, js: `
-        tl.fromTo("#${id}-tool", { y: -300, opacity: 0 }, { y: 0, opacity: 1, duration: ${T(0.18)}, ease: "power3.out" }, 0);
-        tl.to("#${id}-tool", { y: 110, duration: ${T(0.12)}, yoyo: true, repeat: 3, ease: "sine.inOut" }, ${T(0.22)});
-        tl.to("#${id}-tool", { y: -320, opacity: 0, duration: ${T(0.14)}, ease: "power2.in" }, ${T(0.72)});
-        tl.fromTo(".${id}-drop", { y: 0, scale: 0.4, opacity: 0, transformOrigin: "50% 50%" }, { y: -140, scale: 1, duration: ${T(0.55)}, ease: "power1.out", stagger: ${T(0.06)}, keyframes: { opacity: [0, 1, 1, 0] } }, ${T(0.3)});` };
+      return { svg: `<g transform="translate(540 0)">${TOOLS.brush(id, '#e9eef7')}</g>${[0, 1, 2, 3, 4].map((i) => `<circle class="${id}-drop" cx="${440 + i * 50}" cy="${1150 + (i % 2) * 60}" r="${14 + (i % 3) * 5}" fill="#e6eeff" stroke="#b7c9ea" stroke-width="3"/>`).join('')}`, js: `
+        tl.fromTo("#${id}-tool", { x: 700, y: 1150, opacity: 0 }, { x: 0, y: 1150, opacity: 1, duration: ${T(0.18)}, ease: "power3.out" }, 0);
+        tl.to("#${id}-tool", { y: 1300, duration: ${T(0.12)}, yoyo: true, repeat: 3, ease: "sine.inOut" }, ${T(0.22)});
+        tl.to("#${id}-natshine", { opacity: 0, duration: ${T(0.4)} }, ${T(0.3)});
+        tl.to("#${id}-tool", { x: 700, opacity: 0, duration: ${T(0.14)}, ease: "power2.in" }, ${T(0.72)});
+        tl.fromTo(".${id}-drop", { y: 0, scale: 0.4, opacity: 0, transformOrigin: "50% 50%" }, { y: -220, scale: 1, duration: ${T(0.55)}, ease: "power1.out", stagger: ${T(0.06)}, keyframes: { opacity: [0, 1, 1, 0] } }, ${T(0.3)});` };
     case 'base':
-    case 'apex':
-    case 'color': {
-      const layer = anim === 'base' ? 'base' : anim === 'apex' ? 'builder' : 'color';
-      const bristle = anim === 'color' ? C.cherry : '#f2aebb';
-      const top = longTop && anim === 'color' ? 30 : 140;
-      const final = anim === 'base' ? 0.5 : 1;
-      const inset = `<g id="${id}-inset" transform="translate(560 20)"><rect width="220" height="150" rx="24" fill="${C.white}" stroke="#ead2d6" stroke-width="4"/><path d="M24,112 Q110,100 196,118" stroke="${C.nail}" stroke-width="14" fill="none" stroke-linecap="round"/><path id="${id}-apexline" d="M24,104 C64,58 120,54 150,70 C172,82 186,96 196,108" stroke="${C.cherry}" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="260" stroke-dashoffset="260"/><circle id="${id}-apexdot" cx="104" cy="60" r="11" fill="${C.cherry}" opacity="0"/></g>`;
-      return { svg: `<g transform="translate(400 300)">${TOOLS.brush(id, bristle)}</g>${anim === 'apex' ? inset : ''}`, js: `
-        tl.set("#${id}-${layer}", { opacity: ${final} }, 0);
-        tl.fromTo("#${id}-${layer}", { clipPath: "inset(100% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: ${T(0.55)}, ease: "power1.inOut" }, ${T(0.2)});
-        tl.fromTo("#${id}-tool", { y: -420, opacity: 0 }, { y: 80, opacity: 1, duration: ${T(0.18)}, ease: "power3.out" }, 0);
-        tl.to("#${id}-tool", { y: ${top - 300}, duration: ${T(0.55)}, ease: "power1.inOut" }, ${T(0.2)});
-        tl.to("#${id}-tool", { y: -460, opacity: 0, duration: ${T(0.14)}, ease: "power2.in" }, ${T(0.8)});
-        ${anim === 'apex' ? `tl.fromTo("#${id}-apexglow", { scale: 0.3, transformOrigin: "50% 50%" }, { scale: 1, duration: ${T(0.35)}, ease: "back.out(1.6)" }, ${T(0.5)});
-        tl.fromTo("#${id}-inset", { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: ${T(0.15)} }, ${T(0.15)});
+      // A rosy film slides up from the cuticle end and settles on the nail.
+      return { svg: `<g transform="translate(540 0)">${TOOLS.brush(id, '#f2aebb')}</g>`, js: `
+        tl.set("#${id}-base", { opacity: 0.35 }, 0);
+        tl.fromTo("#${id}-base", { y: ${NBOTTOM - top} }, { y: 0, duration: ${T(0.55)}, ease: "power2.out" }, ${T(0.2)});
+        tl.fromTo("#${id}-tool", { x: 700, y: 1480, opacity: 0 }, { x: 0, y: 1480, opacity: 1, duration: ${T(0.18)}, ease: "power3.out" }, 0);
+        tl.to("#${id}-tool", { y: ${top + 150}, duration: ${T(0.55)}, ease: "power2.out" }, ${T(0.2)});
+        tl.to("#${id}-tool", { x: 700, opacity: 0, duration: ${T(0.14)}, ease: "power2.in" }, ${T(0.8)});` };
+    case 'apex': {
+      const inset = `<g transform="translate(430 1640)"><g id="${id}-inset"><rect width="220" height="150" rx="24" fill="${C.white}" stroke="#ead2d6" stroke-width="4"/><path d="M24,112 Q110,100 196,118" stroke="${C.nail}" stroke-width="14" fill="none" stroke-linecap="round"/><path id="${id}-apexline" d="M24,104 C64,58 120,54 150,70 C172,82 186,96 196,108" stroke="${C.cherry}" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="260" stroke-dashoffset="260"/><circle id="${id}-apexdot" cx="104" cy="60" r="11" fill="${C.cherry}" opacity="0"/></g></g>`;
+      // The builder layer fades up and its rim thickens; the apex glows where the layer is highest.
+      return { svg: `<g transform="translate(540 0)">${TOOLS.brush(id, '#f2aebb')}</g>${inset}`, js: `
+        tl.fromTo("#${id}-builder", { opacity: 0 }, { opacity: 1, duration: ${T(0.4)}, ease: "power1.inOut" }, ${T(0.2)});
+        tl.fromTo("#${id}-rim", { strokeWidth: 0 }, { strokeWidth: 30, duration: ${T(0.55)}, ease: "power2.out" }, ${T(0.2)});
+        tl.fromTo("#${id}-apexglow", { scale: 0.3, opacity: 0.4, transformOrigin: "50% 50%" }, { scale: 1, opacity: 1, duration: ${T(0.35)}, ease: "back.out(1.6)" }, ${T(0.45)});
+        tl.to("#${id}-apexglow", { opacity: 0.7, duration: ${T(0.1)}, yoyo: true, repeat: 1, ease: "sine.inOut" }, ${T(0.8)});
+        tl.fromTo("#${id}-tool", { x: 700, y: 1480, opacity: 0 }, { x: 0, y: 1480, opacity: 1, duration: ${T(0.18)}, ease: "power3.out" }, 0);
+        tl.to("#${id}-tool", { y: ${top + 150}, duration: ${T(0.55)}, ease: "power1.inOut" }, ${T(0.2)});
+        tl.to("#${id}-tool", { x: 700, opacity: 0, duration: ${T(0.14)}, ease: "power2.in" }, ${T(0.8)});
+        tl.fromTo("#${id}-inset", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: ${T(0.15)} }, ${T(0.15)});
         tl.to("#${id}-apexline", { strokeDashoffset: 0, duration: ${T(0.45)}, ease: "power1.inOut" }, ${T(0.3)});
-        tl.to("#${id}-apexdot", { opacity: 1, duration: ${T(0.1)} }, ${T(0.72)});` : ''}
-        ${anim === 'color' ? `tl.fromTo("#${id}-shine", { opacity: 0 }, { opacity: 0.75, duration: ${T(0.2)} }, ${T(0.78)});` : ''}` };
+        tl.to("#${id}-apexdot", { opacity: 1, duration: ${T(0.1)} }, ${T(0.72)});` };
     }
+    case 'color':
+      // Cherry floods up from the cuticle end, then the top coat shine sweeps across.
+      return { svg: `<g transform="translate(540 0)">${TOOLS.brush(id, C.cherry)}</g>`, js: `
+        tl.set("#${id}-flood", { opacity: 1 }, 0);
+        tl.fromTo("#${id}-flood", { y: ${NBOTTOM + 60}, x: -80 }, { y: ${top - 80}, x: 0, duration: ${T(0.5)}, ease: "power1.inOut" }, ${T(0.12)});
+        tl.set("#${id}-color", { opacity: 1 }, ${T(0.62)});
+        tl.fromTo("#${id}-tool", { x: 700, y: 1480, opacity: 0 }, { x: 0, y: 1480, opacity: 1, duration: ${T(0.14)}, ease: "power3.out" }, 0);
+        tl.to("#${id}-tool", { y: ${top + 150}, duration: ${T(0.48)}, ease: "power1.inOut" }, ${T(0.14)});
+        tl.to("#${id}-tool", { x: 700, opacity: 0, duration: ${T(0.12)}, ease: "power2.in" }, ${T(0.62)});
+        tl.set("#${id}-sweep", { opacity: 1 }, ${T(0.66)});
+        tl.fromTo("#${id}-sweep", { x: 0 }, { x: 1300, duration: ${T(0.26)}, ease: "power2.inOut" }, ${T(0.66)});
+        tl.fromTo("#${id}-shine", { opacity: 0 }, { opacity: 0.7, duration: ${T(0.15)} }, ${T(0.8)});` };
     case 'cure':
-      return { svg: TOOLS.lamp(id).replace(`url(#${id}-glowref)`, `url(#${id}-glowgrad)`), js: `
-        tl.fromTo("#${id}-lamp", { y: -760 }, { y: 0, duration: ${T(0.22)}, ease: "power3.out" }, 0);
-        tl.fromTo("#${id}-glow", { opacity: 0.2 }, { opacity: 1, duration: ${T(0.12)}, yoyo: true, repeat: 3, ease: "sine.inOut" }, ${T(0.3)});
-        tl.fromTo(".${id}-led", { opacity: 0.3 }, { opacity: 1, duration: ${T(0.08)}, yoyo: true, repeat: 5, stagger: ${T(0.02)} }, ${T(0.28)});
-        tl.to("#${id}-lamp", { y: -760, duration: ${T(0.16)}, ease: "power2.in" }, ${T(0.82)});` };
+      return { svg: TOOLS.lamp(id), js: `
+        tl.fromTo("#${id}-lamp", { x: 1100 }, { x: 0, duration: ${T(0.24)}, ease: "power3.out" }, 0);
+        tl.fromTo("#${id}-uvglow", { opacity: 0 }, { opacity: 0.9, duration: ${T(0.12)}, yoyo: true, repeat: 3, ease: "sine.inOut" }, ${T(0.28)});
+        tl.fromTo(".${id}-led", { opacity: 0.3 }, { opacity: 1, duration: ${T(0.08)}, yoyo: true, repeat: 5, stagger: ${T(0.02)} }, ${T(0.26)});
+        tl.to("#${id}-lamp", { x: -1100, duration: ${T(0.18)}, ease: "power2.in" }, ${T(0.8)});` };
     case 'oil':
-      return { svg: `<g transform="translate(470 330)">${TOOLS.dropper(id)}</g><circle id="${id}-drip" cx="470" cy="336" r="12" fill="#ffd98a"/>${[0, 1, 2].map((i) => `<path class="${id}-h" d="${HEART_PATH}" transform="translate(${360 + i * 50} 380) scale(1.6)" fill="${C.cherry}"/>`).join('')}`, js: `
-        tl.fromTo("#${id}-tool", { y: -360, opacity: 0 }, { y: 0, opacity: 1, duration: ${T(0.2)}, ease: "power3.out" }, 0);
-        tl.fromTo("#${id}-drip", { y: -20, opacity: 0 }, { y: 58, duration: ${T(0.18)}, ease: "power2.in", keyframes: { opacity: [0, 1, 1, 0] } }, ${T(0.3)});
-        tl.fromTo("#${id}-oil", { opacity: 0 }, { opacity: 1, duration: ${T(0.2)} }, ${T(0.46)});
-        tl.to("#${id}-tool", { y: -380, opacity: 0, duration: ${T(0.14)}, ease: "power2.in" }, ${T(0.55)});
-        tl.fromTo(".${id}-h", { y: 0, opacity: 0 }, { y: -140, duration: ${T(0.4)}, ease: "power1.out", stagger: ${T(0.06)}, keyframes: { opacity: [0, 1, 1, 0] } }, ${T(0.5)});` };
-    case 'size':
-      return { svg: [0, 1, 2, 3].map((i) => `<g class="${id}-tipg" transform="translate(${40 + i * 190} 0) scale(${0.36 + i * 0.03})"><g class="${id}-tipi" id="${id}-tip${i}"><path d="${TIP}" fill="${C.white}" opacity="0.92" stroke="${i === 2 ? C.cherry : '#ead2d6'}" stroke-width="${i === 2 ? 12 : 6}" transform="translate(-318 -10)"/></g></g>`).join(''), js: `
-        tl.fromTo(".${id}-tipi", { y: -160, opacity: 0 }, { y: 0, opacity: 1, duration: ${T(0.2)}, ease: "back.out(1.6)", stagger: ${T(0.05)} }, 0.05);
-        tl.to(["#${id}-tip0", "#${id}-tip1", "#${id}-tip3"], { opacity: 0.25, duration: ${T(0.15)} }, ${T(0.5)});
-        tl.to("#${id}-tip2", { y: 40, duration: ${T(0.2)}, ease: "power2.out" }, ${T(0.5)});` };
+      return { svg: `<g transform="translate(610 1430)">${TOOLS.dropper(id)}</g><circle id="${id}-drip" cx="610" cy="1440" r="16" fill="#ffd27a"/>${[0, 1, 2].map((i) => `<path class="${id}-h" d="${HEART_PATH}" transform="translate(${400 + i * 110} 1380) scale(2.6)" fill="${C.white}"/>`).join('')}`, js: `
+        tl.fromTo("#${id}-tool", { x: 700, opacity: 0 }, { x: 0, opacity: 1, duration: ${T(0.2)}, ease: "power3.out" }, 0);
+        tl.fromTo("#${id}-drip", { y: -20, opacity: 0 }, { y: 80, duration: ${T(0.18)}, ease: "power2.in", keyframes: { opacity: [0, 1, 1, 0] } }, ${T(0.3)});
+        tl.fromTo("#${id}-oil", { opacity: 0 }, { opacity: 1, duration: ${T(0.25)} }, ${T(0.44)});
+        tl.to("#${id}-tool", { x: 700, opacity: 0, duration: ${T(0.14)}, ease: "power2.in" }, ${T(0.55)});
+        tl.fromTo(".${id}-h", { y: 0, opacity: 0 }, { y: -260, duration: ${T(0.4)}, ease: "power1.out", stagger: ${T(0.06)}, keyframes: { opacity: [0, 1, 1, 0] } }, ${T(0.5)});` };
+    case 'size': {
+      // Three tips held over the nail: too narrow, too wide, then the one that fits edge to edge.
+      const tips = [[0.84, '#cdb9be'], [1.18, '#cdb9be'], [1, C.cherry]].map(([sx, stroke], i) =>
+        `<g id="${id}-tip${i}" opacity="0"><path d="${arch(NTOP.full, NW * sx)}" fill="${C.white}" fill-opacity="0.5" stroke="${stroke}" stroke-width="${i === 2 ? 9 : 6}"/></g>`).join('');
+      const check = `<g transform="translate(900 760)"><g id="${id}-check" opacity="0"><circle r="54" fill="${C.cherry}"/><path d="M-26,2 L-8,20 L26,-16" stroke="${C.white}" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></g>`;
+      return { svg: tips + check, js: `
+        tl.to("#${id}-tip0", { opacity: 1, duration: ${T(0.06)} }, 0.05);
+        tl.to("#${id}-tip0", { opacity: 0, duration: ${T(0.06)} }, ${T(0.3)});
+        tl.to("#${id}-tip1", { opacity: 1, duration: ${T(0.06)} }, ${T(0.33)});
+        tl.to("#${id}-tip1", { opacity: 0, duration: ${T(0.06)} }, ${T(0.56)});
+        tl.to("#${id}-tip2", { opacity: 1, duration: ${T(0.06)} }, ${T(0.59)});
+        tl.fromTo("#${id}-check", { scale: 0.3, opacity: 0 }, { scale: 1, opacity: 1, duration: ${T(0.15)}, ease: "back.out(2)" }, ${T(0.66)});` };
+    }
     case 'etch':
-      return { svg: `<g transform="translate(400 300) rotate(90)"><g transform="scale(0.6)">${TOOLS.file(id)}</g></g>${dust(id, 400, 330)}`, js: `
-        tl.fromTo("#${id}-tool", { x: -300, opacity: 0 }, { x: 0, opacity: 1, duration: ${T(0.15)}, ease: "power3.out" }, 0);
-        tl.to("#${id}-tool", { y: 40, duration: ${T(0.07)}, yoyo: true, repeat: 6, ease: "sine.inOut" }, ${T(0.2)});
+      return { svg: `<g transform="translate(540 1330)">${TOOLS.buffer(`${id}-tool`, '#e7dfe6')}</g>${dust(id, 540, 1380)}`, js: `
+        tl.fromTo("#${id}-tool", { x: 800, opacity: 0 }, { x: 0, opacity: 1, duration: ${T(0.15)}, ease: "power3.out" }, 0);
+        tl.to("#${id}-tool", { x: -90, duration: ${T(0.07)}, yoyo: true, repeat: 6, ease: "sine.inOut" }, ${T(0.2)});
         tl.fromTo("#${id}-etched", { opacity: 0 }, { opacity: 1, duration: ${T(0.4)} }, ${T(0.25)});
-        tl.fromTo(".${id}-dust", { y: 0, opacity: 0 }, { y: 110, duration: ${T(0.4)}, stagger: ${T(0.05)}, keyframes: { opacity: [0, 1, 1, 0] } }, ${T(0.25)});
-        tl.to("#${id}-tool", { x: -320, opacity: 0, duration: ${T(0.12)}, ease: "power2.in" }, ${T(0.8)});` };
+        tl.fromTo(".${id}-dust", { y: 0, opacity: 0 }, { y: 160, duration: ${T(0.4)}, stagger: ${T(0.05)}, keyframes: { opacity: [0, 1, 1, 0] } }, ${T(0.25)});
+        tl.to("#${id}-tool", { x: -900, opacity: 0, duration: ${T(0.12)}, ease: "power2.in" }, ${T(0.8)});` };
     case 'tipgel':
-      return { svg: `<g id="${id}-tipwrap" transform="translate(140 40) rotate(-12 400 160)"><path d="${TIP}" fill="${C.white}" opacity="0.95" stroke="#ead2d6" stroke-width="6"/><path id="${id}-tipfill" d="${TIP}" fill="#f2aebb" opacity="0.8"/></g><g transform="translate(600 300) rotate(28)">${TOOLS.brush(id, '#f2aebb')}</g>`, js: `
-        tl.fromTo("#${id}-tipwrap", { opacity: 0, y: -60 }, { opacity: 1, y: 0, duration: ${T(0.18)}, ease: "power3.out" }, 0);
-        tl.fromTo("#${id}-tool", { y: -300, opacity: 0 }, { y: 0, opacity: 1, duration: ${T(0.18)}, ease: "power3.out" }, ${T(0.15)});
-        tl.to("#${id}-tool", { y: 50, duration: ${T(0.08)}, yoyo: true, repeat: 3 }, ${T(0.35)});
-        tl.fromTo("#${id}-tipfill", { clipPath: "inset(0% 0% 100% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: ${T(0.45)}, ease: "power1.inOut" }, ${T(0.33)});
-        tl.to("#${id}-tool", { y: -320, opacity: 0, duration: ${T(0.14)}, ease: "power2.in" }, ${T(0.8)});` };
+      // The tip waits beside the nail while gel goes into its well (the part that sits on the nail).
+      return { svg: `${tipGroup(id)}<g transform="translate(840 0)">${TOOLS.brush(id, '#f2aebb', 40)}</g>`, js: `
+        ${tipHeld(id, 0)}
+        tl.fromTo("#${id}-tipmove", { opacity: 0, x: ${TIP_HELD.x + 200} }, { opacity: 1, x: ${TIP_HELD.x}, duration: ${T(0.18)}, ease: "power3.out" }, 0);
+        tl.fromTo("#${id}-tool", { x: 500, y: 1300, opacity: 0 }, { x: 0, y: 1300, opacity: 1, duration: ${T(0.18)}, ease: "power3.out" }, ${T(0.15)});
+        tl.to("#${id}-tool", { y: 1360, duration: ${T(0.08)}, yoyo: true, repeat: 3 }, ${T(0.35)});
+        tl.fromTo("#${id}-tipfill", { opacity: 0 }, { opacity: 0.7, duration: ${T(0.4)}, ease: "power1.inOut" }, ${T(0.33)});
+        tl.to("#${id}-tool", { x: 500, opacity: 0, duration: ${T(0.14)}, ease: "power2.in" }, ${T(0.8)});` };
     case 'press':
-      return { svg: `<g id="${id}-tipwrap"><path d="${TIP}" fill="${C.white}" opacity="0.95" stroke="#ead2d6" stroke-width="6"/><path d="${TIP}" fill="#f2aebb" opacity="0.8"/></g>`, js: `
-        tl.set("#${id}-builder", { opacity: 0 }, 0);
-        tl.fromTo("#${id}-tipwrap", { x: 140, y: -230, rotation: -12, transformOrigin: "50% 100%" }, { x: 0, y: 0, rotation: 0, duration: ${T(0.4)}, ease: "power3.inOut" }, 0.1);
-        tl.to("#${id}-tipwrap", { scale: 0.97, transformOrigin: "50% 100%", duration: ${T(0.06)}, yoyo: true, repeat: 1 }, ${T(0.5)});
-        tl.to("#${id}-tipwrap", { opacity: 0, duration: ${T(0.15)} }, ${T(0.66)});
-        tl.to("#${id}-builder", { opacity: 1, duration: ${T(0.15)} }, ${T(0.6)});` };
+      // The clear tip slides up from where it waited and locks onto the short nail, making the long almond.
+      return { svg: `${tipGroup(id)}<circle id="${id}-lock" cx="540" cy="${NTOP.full + 40}" r="60" fill="none" stroke="${C.white}" stroke-width="10" opacity="0"/>`, js: `
+        ${tipHeld(id, 0)}
+        tl.to("#${id}-tipmove", { x: 0, y: 0, duration: ${T(0.42)}, ease: "power3.inOut" }, 0.05);
+        tl.to("#${id}-tipturn", { rotation: 0, scale: 1, svgOrigin: "0 0", duration: ${T(0.42)}, ease: "power3.inOut" }, 0.05);
+        tl.to("#${id}-tipturn", { scale: 1.025, svgOrigin: "0 0", duration: ${T(0.06)}, yoyo: true, repeat: 1, ease: "sine.out" }, ${T(0.48)});
+        tl.set("#${id}-lock", { opacity: 0.9, scale: 0.4, transformOrigin: "50% 50%" }, ${T(0.5)});
+        tl.to("#${id}-lock", { scale: 2.4, opacity: 0, duration: ${T(0.3)}, ease: "power2.out" }, ${T(0.5)});
+        tl.to("#${id}-tipfill", { opacity: 0, duration: ${T(0.3)} }, ${T(0.5)});` };
     default:
       throw new Error(`Unknown anim: ${anim}`);
   }
 }
 
-// Each step scene: the hand in its state before this step, the step's tool on top, and the step label.
+// Each step scene: the nail in its state before this step, the step's tool on top, and the step label.
 function stepScene(id, reel, step, index, total, state, dur) {
   const before = new Set(state);
-  // Pressing on swaps in the long nail during the scene, so its "before" hand already shows the tip shape.
-  const handState = step.anim === 'press' ? new Set([...before, 'tip']) : before;
-  const anim = stepAnim(id, step.anim, dur, reel);
+  const anim = stepAnim(id, step.anim, dur, reel, before);
   return `<template>
   <style>
     ${FONT_FACES}
     #root { position: absolute; inset: 0; }
-    #${id}-art { position: absolute; left: 160px; top: 470px; width: 760px; height: 665px; }
-    #${id}-art svg { width: 760px; height: 665px; }
-    #${id}-label { position: absolute; left: 70px; right: 70px; top: 1142px; display: flex; justify-content: center; }
+    #${id}-art { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    #${id}-art svg { width: 1080px; height: 1920px; }
+    #${id}-label { position: absolute; left: 70px; right: 70px; top: 480px; display: flex; justify-content: center; }
     #${id}-pill { display: inline-flex; align-items: center; gap: 22px; padding: 18px 40px 18px 18px; border-radius: 999px; background: ${C.white};
       box-shadow: 0 14px 30px -16px rgba(59,13,20,0.45); font-family: "Figtree"; font-weight: 800; font-size: 50px; color: ${C.ink}; white-space: nowrap; }
     #${id}-num { width: 76px; height: 76px; border-radius: 50%; background: ${C.cherry}; color: ${C.white}; display: grid; place-items: center;
@@ -211,7 +320,7 @@ function stepScene(id, reel, step, index, total, state, dur) {
   </style>
   <div id="root" data-composition-id="${id}" data-width="1080" data-height="1920">
     <div id="${id}-art" class="clip" data-start="0" data-duration="${dur}" data-layout-allow-overflow>
-      ${handSvg(id, reel, handState).replace('</svg>', `<g id="${id}-tools">${anim.svg}</g></svg>`)}
+      ${nailSvg(id, reel, before).replace(/<\/svg>\s*$/, `<g id="${id}-tools">${anim.svg}</g></svg>`)}
     </div>
     <div id="${id}-label" class="clip" data-start="0" data-duration="${dur}" data-layout-allow-occlusion>
       <div id="${id}-pill" data-layout-allow-occlusion><span id="${id}-num" data-layout-allow-occlusion>${index + 1}</span><span data-layout-allow-occlusion>${step.label}</span></div>
@@ -227,9 +336,20 @@ function stepScene(id, reel, step, index, total, state, dur) {
 `;
 }
 
-// Title, eyebrow and progress dots over the step section. On screen from frame 0 (the hook).
+// Soft white hearts and bows in the margins, floating gently for the whole step section.
+const DECO = [
+  { kind: 'heart', x: 40, y: 690, w: 90, rot: -14 },
+  { kind: 'bow', x: 930, y: 660, w: 120, rot: 10 },
+  { kind: 'bow', x: 20, y: 1240, w: 110, rot: -8 },
+  { kind: 'heart', x: 960, y: 1230, w: 70, rot: 12 },
+  { kind: 'heart', x: 150, y: 1760, w: 80, rot: 8 },
+  { kind: 'bow', x: 850, y: 1770, w: 120, rot: -10 },
+];
+
+// Title, eyebrow, progress dots and decorations over the step section. On screen from frame 0 (the hook).
 function titleScene(reel, starts, dur) {
   const gap = 34;
+  const float = +(dur / 6).toFixed(2);
   return `<template>
   <style>
     ${FONT_FACES}
@@ -240,8 +360,11 @@ function titleScene(reel, starts, dur) {
       font-size: 82px; line-height: 0.95; color: ${C.cherry}; }
     #ttl-dots { position: absolute; top: 434px; left: 0; right: 0; display: flex; justify-content: center; gap: ${gap - 18}px; }
     .ttl-dot { width: 18px; height: 18px; border-radius: 50%; background: ${C.white}; box-shadow: inset 0 0 0 3px #efc3cb; }
+    .ttl-deco { position: absolute; color: ${C.white}; opacity: 0.8; filter: drop-shadow(0 10px 18px rgba(200,16,46,.18)); }
+    .ttl-deco svg { width: 100%; height: auto; display: block; }
   </style>
   <div id="root" data-composition-id="ttl" data-width="1080" data-height="1920">
+    ${DECO.map((d, i) => `<div id="ttl-deco${i}" class="ttl-deco clip" data-start="0" data-duration="${dur}" data-layout-allow-overflow data-layout-allow-occlusion style="left:${d.x}px; top:${d.y}px; width:${d.w}px; transform: rotate(${d.rot}deg)">${d.kind === 'heart' ? HEART : BOW}</div>`).join('\n    ')}
     <div id="ttl-eyebrow" class="clip" data-start="0" data-duration="${dur}" data-layout-allow-occlusion>Nails with Lexus</div>
     <div id="ttl-title" class="clip" data-start="0" data-duration="${dur}" data-layout-allow-occlusion data-layout-allow-overlap>${reel.title}</div>
     <div id="ttl-dots" class="clip" data-start="0" data-duration="${dur}" data-layout-allow-occlusion>${starts.map((_, i) => `<span class="ttl-dot" id="ttl-d${i}"></span>`).join('')}</div>
@@ -249,6 +372,7 @@ function titleScene(reel, starts, dur) {
   <script>
     const tl = gsap.timeline({ paused: true });
     ${starts.map((t, i) => `tl.fromTo("#ttl-d${i}", { backgroundColor: "${C.white}", scale: 1 }, { backgroundColor: "${C.cherry}", scale: 1.25, duration: 0.18, ease: "back.out(2)" }, ${t});`).join('\n    ')}
+    ${DECO.map((d, i) => `tl.fromTo("#ttl-deco${i}", { y: 0, rotation: ${d.rot} }, { y: ${i % 2 ? 18 : -18}, rotation: ${d.rot + (i % 2 ? -5 : 5)}, duration: ${float}, ease: "sine.inOut", yoyo: true, repeat: 5 }, 0);`).join('\n    ')}
     tl.fromTo("#ttl-title", { opacity: 1 }, { opacity: 1, duration: ${dur} }, 0);
     window.__timelines["ttl"] = tl;
   </script>
